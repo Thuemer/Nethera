@@ -46,10 +46,83 @@ ein Cloud-Rollout synchronisiert diese Daten automatisch.
 
 ## Aenderungen deployen
 
+### Aktiver kompatibler Cloud-Stand (29.11.2026)
+
+Branch `release/router-settings-cloud`, Basis `origin/main` bei `b85d2fe`.
+Frontend-Fix `7019e5c`, finaler Cloud-Adapter-Fix `765cb0b`. GitHub wurde vor
+Commit und Rollout erneut abgerufen; kein Force-Push und kein Ersetzen fremder
+Arbeitsdateien. Die separate Arbeit `feat/time-schedules-b1` ist nicht enthalten
+oder aktiviert. Bestehende taegliche Zeitregeln bleiben die Quelle.
+
+Ausgerollte private `linux/amd64`-Images:
+
+- Backend: `ghcr.io/denizbernecker/nethera-backend:20261129-144400@sha256:56933767564183d4b6482c1c2cca781b91be3d99b4b3655c23493badb21a7cc9`
+- Frontend: `ghcr.io/denizbernecker/nethera-frontend:20261129-142927@sha256:a3d50be71fe9304a6b7ea4aaf0cb8edde160da6cd04236b35aa74161e33571aa`
+
+Das Backend verwendet weiterhin das gemeinsame Router-/Login-Modell der Cloud.
+**Nicht das normale Main-Backend direkt bauen.** Reproduzierbare Quellen:
+
+```sh
+node deploy/leocloud/prepare-time-release.mjs /tmp/nethera-release-765cb0b 765cb0b
+```
+
+Der Zielordner darf nicht existieren. Das Frontend aus `765cb0b` ist bytegleich
+zum bereits gebauten Frontend aus `7019e5c`. Der Adapter nutzt fuer die globale
+`Config` dieselbe erste Zeile wie die bisherige DNS-Steuerung, ohne eine neue
+Konto-Zuordnung einzufuehren. `RouterSettingsControlIT` wird auch im generierten
+Cloud-Backend ausgefuehrt, dort mit bewusst gemeinsamem authentifiziertem Zugriff.
+
+Vor dem ersten Imagewechsel wurden beide Datenbanken gesichert und folgende
+additive Migrationen **in dieser Reihenfolge vor dem Backend** eingespielt:
+
+1. `20261127_priority_bandwidth.sql`
+2. `20261129_router_settings.sql`
+3. `20261129_device_management.sql`
+
+Die frueheren Zeitplan-/Prioritaetsmigrationen waren bereits vorhanden. Beide
+Dumps wurden vollstaendig mit `pg_restore` geprueft. Alle drei Migrationen liefen
+zuvor zweimal auf einer isolierten Wiederherstellung, ohne vorhandene Zeilen zu
+aendern. Das finale Image startet mit Schema-Validierung und ohne Seed-Import.
+Sicherungen: `~/NetheraBackups/20261129-142927-settings/`; zusaetzliche aktuelle
+Sicherung vor dem Korrekturwechsel: `~/NetheraBackups/20261129-144400-settings-correction/`.
+
+Nur die zwei Image-Felder wurden per geprueftem JSON-Patch gewechselt. Kein
+vollstaendiges `stack.yaml apply`, kein Seed, kein Router-Softwarewechsel.
+Keycloak, Credentials, Konten, Secrets, Broker, PVCs und die uebrigen
+Deployment-Einstellungen sind unveraendert. 14 geschuetzte Tabellen sowie
+DNS-/Zeit-/Prioritaetsvorgaben stimmen mit der urspruenglichen Sicherung ueberein.
+
+Abnahme: 125 JavaScript-/Release-Tests, 143 Tests im generierten Backend und vier
+isolierte Browser-Fixtures bestanden. Alle 82 ausgelieferten Dateien stimmen
+ueber HTTPS mit dem Image ueberein; Website, Topologie und Login sind bytegleich
+zum vorherigen Cloud-Stand. Die bestehende Browser-Anmeldung, Live-Dashboard,
+Schutz, Internetzeiten und Router-Konfiguration wurden lesend geprueft.
+Der Router bestaetigt DNS/AdBlocker, Zeitregeln und Prioritaet mit passenden
+Versionen; Einstellungen melden frische Werte. Kein erneuter physischer
+Sperrtest, Lasttest oder LAN/WLAN-/Firmwarewechsel wurde durchgefuehrt.
+
+Bekannte bestehende Grenze: Kategorie-Tokens wie `adult`, `gambling`, `violence`
+in der Liste "Kinder Schutz" sind keine Domainfilter und bleiben als nicht
+unterstuetzt markiert. Gespeicherte Daten wurden deshalb nicht geloescht oder
+umgedeutet. Konkrete Netzwerk-/Geraete-Domains sind davon getrennt.
+
+Rollback-Basis ist der vorher tatsaechlich laufende Stand vom 27.11.:
+
+- Backend: `ghcr.io/denizbernecker/nethera-backend:20261127-155157@sha256:6be482454c2f2300ced883b8acc1459aa2207004d721b42820e60f42095e8d94`
+- Frontend: `ghcr.io/denizbernecker/nethera-frontend:20261127-155238@sha256:33c7c9c190514408119ce3ebc29b287bc4f731afbd3266a8d08879f0d5c3b661`
+
+Nur Images zuruecksetzen, additive Tabellen behalten; keine Datenbanksicherung
+pauschal zurueckspielen und keine Volumes loeschen. Zwischenzeitlich geaenderte
+Routerregeln werden durch einen Image-Rollback nicht automatisch aufgehoben.
+Das zwischenzeitliche Backend `20261129-142927` hatte einen Config-Abfragefehler
+und ist **keine** Rollback-Empfehlung. Details:
+[Pruefprotokoll](../../openspec/changes/router-settings-control/cloud-verification.md).
+
 ### Gemeinsamer Release: Zeitpläne, Live-Sperren und Priorität (27.11.2026)
 
-**Dieser gemeinsame Quellstand integriert `52c9989` (Zeitpläne/Cloud-Korrekturen) und
-`f83ad40` (Priorisierung). Es wurde hier noch nichts auf LeoCloud ausgerollt.**
+**Historische Vorbereitung:** Dieser gemeinsame Quellstand integriert `52c9989`
+(Zeitpläne/Cloud-Korrekturen) und `f83ad40` (Priorisierung). Fuer den aktuellen
+Rollout gilt der Abschnitt vom 29.11. oben, inklusive der zusaetzlichen Migrationen.
 Die folgende Vorbereitung erhält die bestehende gemeinsame Router-Nutzung und
 die bisherige Anmeldung. Das normale Branch-Backend enthält zusätzlich die
 Ownership-Arbeit und ist deshalb **nicht direkt** der Cloud-Build.

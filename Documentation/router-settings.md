@@ -90,18 +90,24 @@ Build and deploy backend **and** frontend from that generated directory. The
 release keeps the existing LeoCloud login/account code and shared-router access;
 it does not roll out the separate ownership model or replace Keycloak. The router
 need not be at the deployment computer: MQTT connects it when it is online. Follow
-`https://cloud.htl-leonding.ac.at/llms.txt` for the actual LeoCloud deployment. This
-implementation did not deploy to LeoCloud.
+`https://cloud.htl-leonding.ac.at/llms.txt` for the actual LeoCloud deployment.
+The compatible release was deployed on 2026-11-29; see the active image digests,
+backup/migration order and rollback information in `deploy/leocloud/README.md`.
 
 ## Verification and limits
 
-### Cloud preparation on 2026-11-29
+### Cloud verification on 2026-11-29
 
 The configuration confirmation UI used an undefined `report` variable while a
 dirty form awaited confirmation. It now reads the current status report. Unit
 and browser regressions cover the pending state, disabled save action and usable
 confirmation action. Release verification and deployment evidence are recorded
 in `openspec/changes/router-settings-control/cloud-verification.md`.
+The live check also exposed a missing shared-Config adaptation. The release
+generator now uses the existing global Config lookup, without rolling out the
+ownership model. The authenticated settings/device integration test runs against
+both models. The final live configuration page loads real values successfully;
+no network settings, passwords or firmware were changed during acceptance.
 
 - Go regression tests plus disposable OpenWrt rpcd staging, independent timed
   rollback, scoped restart recovery and guest firewall compilation.

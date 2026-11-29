@@ -33,5 +33,5 @@
 
 - [x] 6.1 Fix the undefined report in dirty-form confirmation state and verify unit/browser regressions.
 - [x] 6.2 Validate the compatible release and additive migrations against an isolated database restore.
-- [ ] 6.3 Back up both databases, migrate before deployment and verify preserved accounts, rules and workloads.
-- [ ] 6.4 Record deployed digests, verification limits and rollback information.
+- [x] 6.3 Back up both databases, migrate before deployment and verify preserved accounts, rules and workloads.
+- [x] 6.4 Record deployed digests, verification limits and rollback information.
