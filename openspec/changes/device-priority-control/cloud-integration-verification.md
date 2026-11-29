@@ -37,6 +37,19 @@ All protection forms now show saving and completion/failure feedback beside the 
 
 Website scope explains how to create a Kinder group and select it under Eine Gruppe. The address hint explains domain versus individual-link blocking. Automatic category tokens currently lack an actual domain source: this is stated visibly, and those category toggles are disabled in live mode instead of implying functioning category filtering. Individual group domains remain editable.
 
+## Membership follow-up tests (2026-11-29)
+
+The following follow-up preserves the previously deployed shared-router/account model. Settings changes from `866aa36` and Austrian timestamp changes from `1f48193` are integrated on `release/router-settings-cloud` with the device-membership reconciliation fix. Live inspection found 28 stored devices but only 26 in the previous priority desired/report map. No confirmation requirement is relaxed.
+
+- Source backend: 160 passing tests; compatible backend: 145 passing tests (`-Dtest='*Test,*IT,!ExampleResourceIT' test`). The packaged hello-only integration test is excluded; image/schema startup is checked separately before rollout. The timestamp follow-up does not change generated backend source.
+- Source JavaScript plus release invariants: 126 passing tests. Generated compatible JavaScript: 120 passing tests, excluding the five account-router ownership cases because this release deliberately retains the existing shared-router login.
+- Real PostgreSQL/MQTT regression: discovery of two devices reconciles once after commit, rollback leaves retained commands unchanged, old acknowledgments cannot confirm the larger map, a new matching acknowledgment confirms every device, repeated telemetry preserves versions, and DNS/AdBlock/time commands remain identical.
+- Browser fixtures: configuration drafts/readback/failures, device rename/removal, priority and DNS/adblock writes, time save/readback/pause/delete and 42 cross-page responsive/keyboard/status scenarios passed. All browser API mutations were intercepted, not sent to a physical router.
+- Settings-worker Go race tests passed. This rollout does not install that worker: new WLAN visibility/hardware details still depend on a separately updated agent.
+- The release generator now selects the current DeviceIngestor and the timestamp-dependent test fixtures. Login hash remains the verified value above. No new migration is required; existing schema and backup restoration must be checked before image changes.
+
+Deployment evidence for this follow-up is recorded after completion in `deploy/leocloud/README.md`. The earlier section below describes the original integration session, not the later rollout.
+
 ## Deployment and live limits
 
 **No cloud rollout, cloud database migration, image push or physical-router change was performed in this integration session.** Existing cloud deployment and router state remain untouched. No new physical test or reboot was performed; earlier priority-only Cudy checks are in verification.md, Deniz's time checks remain in device-time-limits/verification.md.

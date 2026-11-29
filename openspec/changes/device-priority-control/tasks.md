@@ -71,4 +71,4 @@
 
 - [x] 12.1 Reconcile priorities after committed new-device telemetry and confirmed device reappearance, without resending on unchanged reports.
 - [x] 12.2 Test rollback, multi-device discovery, stale acknowledgements and preservation of DNS/AdBlock/time controls in source and compatible cloud builds.
-- [ ] 12.3 Integrate settings follow-up 866aa36, back up cloud data, deploy only frontend/backend and verify current device membership and preserved accounts.
+- [ ] 12.3 Integrate settings follow-ups 866aa36 and 1f48193, back up cloud data, deploy only frontend/backend and verify current device membership and preserved accounts.

@@ -198,7 +198,7 @@ function renderRouterControlStatus() {
     : !control
       ? 'Routerbestätigung derzeit nicht verfügbar. Keine bestätigte Routerwirkung.'
       : connection === 'online'
-        ? `Router erreichbar · zuletzt geprüft: ${control.checkedAt ? new Date(control.checkedAt).toLocaleString('de-AT') : 'gerade eben'}`
+        ? `Router erreichbar · zuletzt geprüft: ${control.checkedAt ? NetheraTime.format(control.checkedAt) : 'gerade eben'}`
         : 'Router nicht erreichbar oder Status unbekannt. Regeln sind nicht als wirksam bestätigt.';
 
   const adblock = control?.adblock;

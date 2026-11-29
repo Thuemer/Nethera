@@ -1,4 +1,5 @@
 (function (root) {
+  const clock = typeof module !== 'undefined' && module.exports ? require('./nethera-time.js') : NetheraTime;
   const colors = ['#69c5b6', '#79b9e3', '#d9b96f', '#bcaae2', '#de9caf', '#91c59a'];
   const list = value => Array.isArray(value) ? value : [];
   const sameId = (a, b) => a != null && b != null && String(a) === String(b);
@@ -7,7 +8,7 @@
   // A device counts as online if the router reported it in (nearly) its latest message.
   // Both times come from the same server clock, so the browser's time zone does not matter.
   const ONLINE_WINDOW_MS = 120000;
-  const time = value => { const ms = value ? new Date(value).getTime() : NaN; return Number.isNaN(ms) ? null : ms; };
+  const time = value => { const ms = value ? clock.parse(value).getTime() : NaN; return Number.isNaN(ms) ? null : ms; };
 
   function buildModel(router, security) {
     const seen = list(router?.devices).map(device => time(device.lastSeen)).filter(ms => ms != null);

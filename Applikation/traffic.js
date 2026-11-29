@@ -50,7 +50,7 @@ function formatMbit(value) {
 }
 
 function sortByTimestamp(items = []) {
-    return [...items].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+    return [...items].sort((a, b) => NetheraTime.parse(a.timestamp) - NetheraTime.parse(b.timestamp));
 }
 
 function updateStatsDisplay(router, connections = [], routerAvailable = true, connectionsAvailable = true) {

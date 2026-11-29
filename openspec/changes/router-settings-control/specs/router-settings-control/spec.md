@@ -65,3 +65,10 @@ The dashboard SHALL display reported hardware, firmware, timezone, LAN mask, WAN
 #### Scenario: Older worker
 - **WHEN** readback lacks WLAN visibility or hardware fields
 - **THEN** the visibility control is disabled, missing information is marked unavailable, and ordinary edits remain possible
+
+### Requirement: Austrian dashboard timestamps
+The dashboard SHALL interpret legacy offset-free Cloud telemetry as UTC and display instants in Europe/Vienna independent of browser timezone. Offset-bearing timestamps MUST retain their instant. Summer/winter transitions SHALL follow timezone rules, not a fixed hour adjustment. Schedule wall-clock inputs and stored router settings SHALL remain unchanged.
+
+#### Scenario: Winter time in a foreign browser timezone
+- **WHEN** the Cloud reports 2026-11-29T15:05:00 without an offset
+- **THEN** the dashboard displays 16:05 Austrian time even when the browser runs in UTC or a US timezone

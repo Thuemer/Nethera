@@ -15,9 +15,9 @@ function setStatus(text, tone = 'info') {
 
 function formatDateTime(value) {
   if (!value) return '—';
-  const date = new Date(value);
+  const date = NetheraTime.parse(value);
   if (Number.isNaN(date.getTime())) return String(value);
-  return date.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return date.toLocaleString('de-AT', { timeZone: 'Europe/Vienna', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
 function renderDetails(router, error) {

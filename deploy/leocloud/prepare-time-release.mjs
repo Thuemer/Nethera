@@ -51,8 +51,10 @@ files.push(...[
   'mqtt/MqttTelemetryTestResource.java', 'ExampleResourceTest.java',
 ].map(path => `Backend/Nethera/src/test/java/at/htlleonding/${path}`));
 files.push('Backend/Nethera/migrations/20261129_device_management.sql', 'Backend/Nethera/migrations/20261129_router_settings.sql', 'Backend/Nethera/migrations/20261122_time_control_bridge.sql', 'Backend/Nethera/migrations/20261127_device_priority.sql', 'Backend/Nethera/migrations/20261127_priority_bandwidth.sql');
-files.push(...['devices.js', 'devices.css', 'configuration.html', 'configuration.js', 'configuration.css', 'tests/configuration.test.cjs', 'tests/configuration-changes.test.cjs', 'tests/router-settings-browser.cjs', 'tests/device-management-browser.cjs', 'nethera-select.js', 'nethera-select.css', 'index.html', 'security.html', 'security.js', 'time-limits.html', 'time-limits.js',
+files.push(...['nethera-time.js','overview.js','overview.html','devices.html','network-status.js','network-status.html','components.js','traffic.js','traffic.html','topology-model.js','topologie_custom.js','topologie_custom.html','api.js','tests/nethera-time.test.cjs', 'devices.js', 'devices.css', 'configuration.html', 'configuration.js', 'configuration.css', 'tests/configuration.test.cjs', 'tests/configuration-changes.test.cjs', 'tests/router-settings-browser.cjs', 'tests/device-management-browser.cjs', 'nethera-select.js', 'nethera-select.css', 'index.html', 'security.html', 'security.js', 'time-limits.html', 'time-limits.js',
   'tests/rules.test.cjs', 'tests/presentation-browser.cjs', 'tests/time-control-browser.cjs', 'tests/priority-time-browser.cjs'].map(path => `Applikation/${path}`));
+files.push(...['dashboard-display', 'data-source', 'network-status', 'router-control']
+  .map(name => `Applikation/tests/${name}.test.cjs`));
 for (const path of files) put(path, current(path));
 
 // Keep the running account.js byte-for-byte, including the demo logout cleanup.

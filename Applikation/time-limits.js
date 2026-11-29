@@ -167,8 +167,7 @@ function minutesSinceMidnight(value) {
 
 function isBlockedNow(limit) {
   if (!limit?.from || !limit?.until || limit.status !== 'active') return false;
-  const now = new Date();
-  const current = now.getHours() * 60 + now.getMinutes();
+  const current = NetheraTime.minutesNow();
   const from = minutesSinceMidnight(limit.from);
   const until = minutesSinceMidnight(limit.until);
 

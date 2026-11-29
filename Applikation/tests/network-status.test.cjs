@@ -5,7 +5,8 @@ const vm = require('node:vm');
 
 // The real online rule from api.js, so the status page is tested with what it uses in the app.
 const apiContext = vm.createContext({ window: { NETHERA_CONFIG: {} } });
-vm.runInContext(readFileSync(`${__dirname}/../api.js`, 'utf8'), apiContext);
+vm.runInContext(readFileSync(`${__dirname}/../nethera-time.js`, 'utf8'), apiContext);
+  vm.runInContext(readFileSync(`${__dirname}/../api.js`, 'utf8'), apiContext);
 const onlineDevices = vm.runInContext('NetheraApi.onlineDevices', apiContext);
 
 function harness(router) {
@@ -26,6 +27,7 @@ function harness(router) {
       onlineDevices
     }
   });
+  vm.runInContext(readFileSync(`${__dirname}/../nethera-time.js`, 'utf8'), context);
   vm.runInContext(readFileSync(`${__dirname}/../network-status.js`, 'utf8'), context);
   return { field, check: () => vm.runInContext('checkStatus()', context) };
 }

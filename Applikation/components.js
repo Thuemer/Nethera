@@ -11,25 +11,25 @@ function escapeHtml(value) {
 
 function formatDateTime(value) {
   if (!value) return '—';
-  const date = new Date(value);
+  const date = NetheraTime.parse(value);
   if (Number.isNaN(date.getTime())) return String(value);
-  return date.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return date.toLocaleString('de-AT', { timeZone: 'Europe/Vienna', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 function formatTime(value) {
   if (!value) return '—';
-  const date = new Date(value);
+  const date = NetheraTime.parse(value);
   if (Number.isNaN(date.getTime())) return String(value);
-  return date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  return date.toLocaleTimeString('de-AT', { timeZone: 'Europe/Vienna', hour: '2-digit', minute: '2-digit' });
 }
 
 function latest(items, field = 'timestamp') {
   const list = Array.isArray(items) ? items : [];
-  return [...list].sort((a, b) => new Date(a[field]) - new Date(b[field])).at(-1) || null;
+  return [...list].sort((a, b) => NetheraTime.parse(a[field]) - NetheraTime.parse(b[field])).at(-1) || null;
 }
 
 function sortByTime(items, field = 'timestamp') {
-  return [...(items || [])].sort((a, b) => new Date(a[field]) - new Date(b[field]));
+  return [...(items || [])].sort((a, b) => NetheraTime.parse(a[field]) - NetheraTime.parse(b[field]));
 }
 
 function normalizeConnection(type) {

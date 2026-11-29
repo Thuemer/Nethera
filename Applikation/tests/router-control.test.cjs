@@ -17,6 +17,7 @@ function apiHarness(response) {
       return response;
     }
   });
+  vm.runInContext(readFileSync(`${__dirname}/../nethera-time.js`, 'utf8'), context);
   vm.runInContext(readFileSync(path.join(__dirname, '..', 'api.js'), 'utf8'), context);
   return { calls, run: source => vm.runInContext(source, context) };
 }

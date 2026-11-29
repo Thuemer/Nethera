@@ -24,6 +24,7 @@ function harness(file) {
       return { ok: true, status: 200, json: async () => ({ ...body, id: body?.id || 99 }) };
     }
   });
+  vm.runInContext(readFileSync(`${__dirname}/../nethera-time.js`, 'utf8'), context);
   vm.runInContext(readFileSync(path.join(__dirname, '..', file), 'utf8'), context);
   return { context, calls, field, run: source => vm.runInContext(source, context) };
 }
@@ -338,9 +339,9 @@ test('ad protection updates DNS setting without dropping other router settings',
 
 test('overnight schedule ends exactly at the configured end time', () => {
   const h = harness('time-limits.js');
-  h.run(`Date = class extends Date { getHours(){return 7} getMinutes(){return 0} };`);
+  h.run(`const NativeDate = Date; Date = class extends NativeDate { constructor(){super('2026-11-29T06:00:00Z')} };`);
   assert.equal(h.run(`isBlockedNow({from:'21:00',until:'07:00',status:'active'})`), false);
-  h.run(`Date = class extends Date { getHours(){return 23} getMinutes(){return 0} };`);
+  h.run(`Date = class extends NativeDate { constructor(){super('2026-11-29T22:00:00Z')} };`);
   assert.equal(h.run(`isBlockedNow({from:'21:00',until:'07:00',status:'active'})`), true);
   assert.equal(h.run(`isBlockedNow({from:'21:00',until:'07:00',status:'paused'})`), false);
 });

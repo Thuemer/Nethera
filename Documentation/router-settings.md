@@ -153,3 +153,14 @@ for the new readback/visibility contract. No additional database migration is
 needed for this follow-up. Existing installations still require both original
 20261129 migrations. This follow-up has automated fixture/contract tests; it
 has not been installed or tested on the physical router or deployed to LeoCloud.
+
+## Dashboard timezone
+
+Dashboard timestamp formatting uses Europe/Vienna, independent of the browser's
+timezone. Legacy LeoCloud telemetry fields (LocalDateTime serialized without
+an offset) are interpreted as UTC; offset-bearing timestamps and epoch values
+retain their instant. This fixes the one-hour winter offset without hardcoding
+a +1 adjustment; summer and DST transitions use the IANA timezone rules.
+Only timestamps are converted: user-entered schedule HH:mm values remain
+Austrian wall-clock times. This is a frontend release; it does not change the
+router clock, existing saved schedules or database timestamps.

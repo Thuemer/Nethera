@@ -295,7 +295,7 @@ const NetheraApi = (() => {
   // Same rule as the topology: the backend sends no per-device online flag, but lastSeen is only
   // refreshed while the router reports a device as reachable. Online = seen in the latest report.
   const ONLINE_WINDOW_MS = 120000;
-  const timeOf = value => { const ms = value ? new Date(value).getTime() : NaN; return Number.isNaN(ms) ? null : ms; };
+  const timeOf = value => { const ms = value ? NetheraTime.parse(value).getTime() : NaN; return Number.isNaN(ms) ? null : ms; };
   function onlineDevices(router) {
     const devices = Array.isArray(router?.devices) ? router.devices : [];
     const seen = devices.map(device => timeOf(device.lastSeen)).filter(ms => ms != null);

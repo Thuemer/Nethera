@@ -10,6 +10,7 @@ function harness() {
     HTMLElement: class {},
     customElements: { define() {} }
   });
+  vm.runInContext(readFileSync(`${__dirname}/../nethera-time.js`, 'utf8'), context);
   vm.runInContext(readFileSync(path.join(__dirname, '..', 'api.js'), 'utf8'), context);
   vm.runInContext(readFileSync(path.join(__dirname, '..', 'overview.js'), 'utf8'), context);
   return source => vm.runInContext(source, context);
@@ -56,10 +57,10 @@ test('router names, firmware and client names are rendered as text', () => {
   assert.doesNotMatch(clientHtml, /<img/);
 });
 
-test('chart timestamps use the same local timezone as the other dates', () => {
+test('chart timestamps use Austrian time independently of the browser timezone', () => {
   const run = harness();
   const timestamp='2026-11-18T10:00:00Z';
-  assert.equal(run(`formatTime('${timestamp}')`), new Date(timestamp).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}));
+  assert.equal(run(`formatTime('${timestamp}')`), new Date(timestamp).toLocaleTimeString('de-AT',{timeZone:'Europe/Vienna',hour:'2-digit',minute:'2-digit'}));
   assert.equal(run(`formatDateTime('<invalid>')`), '—');
 });
 

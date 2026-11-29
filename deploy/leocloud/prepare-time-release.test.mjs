@@ -24,7 +24,12 @@ test('combined release preserves verified login and DNS/time baseline while addi
     assert.equal(createHash('sha256').update(account).digest('hex'),'8912b216f8c534c814434cc235ceb988f20bae0a0bafc41fe85473e4328a3b2f');
     const files=root=>readdirSync(root,{recursive:true,withFileTypes:true})
       .filter(e=>e.isFile()).map(e=>join(e.parentPath||e.path,e.name));
-    const allowed=new Set(['Applikation/devices.js','Applikation/devices.css','Applikation/configuration.html','Applikation/configuration.js','Applikation/configuration.css','Applikation/tests/configuration.test.cjs','Applikation/tests/configuration-changes.test.cjs','Applikation/nethera-select.js','Applikation/nethera-select.css','Applikation/time-limits.html','Applikation/time-limits.js','Applikation/security.html','Applikation/security.js','Applikation/tests/rules.test.cjs','Applikation/tests/presentation-browser.cjs']);
+    const allowed=new Set(['Applikation/nethera-time.js','Applikation/overview.js','Applikation/overview.html','Applikation/devices.html','Applikation/network-status.js','Applikation/network-status.html','Applikation/components.js','Applikation/traffic.js','Applikation/traffic.html','Applikation/topology-model.js','Applikation/topologie_custom.js','Applikation/topologie_custom.html','Applikation/api.js','Applikation/tests/nethera-time.test.cjs','Applikation/devices.js','Applikation/devices.css','Applikation/configuration.html','Applikation/configuration.js','Applikation/configuration.css','Applikation/tests/configuration.test.cjs','Applikation/tests/configuration-changes.test.cjs','Applikation/nethera-select.js','Applikation/nethera-select.css','Applikation/time-limits.html','Applikation/time-limits.js','Applikation/security.html','Applikation/security.js','Applikation/tests/rules.test.cjs','Applikation/tests/presentation-browser.cjs']);
+    for (const name of ['dashboard-display', 'data-source', 'network-status', 'router-control']) {
+      const path = `Applikation/tests/${name}.test.cjs`;
+      allowed.add(path);
+      assert.equal(text(combined,path),text(repo,path),path);
+    }
     for(const file of files(join(baseline,'Applikation'))){
       const relative=file.slice(baseline.length+1);
       if(!allowed.has(relative)) assert.deepEqual(readFileSync(join(combined,relative)),readFileSync(file),relative);

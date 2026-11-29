@@ -102,7 +102,7 @@ const screenshots = process.env.NETHERA_SCREENSHOTS;
     for (mode of ['unavailable', 'live', 'demo', 'error']) {
       await visit('network-status');
       await page.waitForFunction(() => !document.querySelector('#routerState').getAttribute('value').includes('Prüfe'));
-      assert.equal(await page.locator('#deviceCount').getAttribute('value'), mode === 'demo' ? '5' : mode === 'live' ? '0' : '—');
+      assert.equal(await page.locator('#deviceCount').getAttribute('value'), mode === 'demo' ? '8' : mode === 'live' ? '0' : '—');
       if (mode === 'unavailable') {
         assert.equal(await page.locator('#routerState').getAttribute('tone'), '');
         assert.equal(await page.locator('#statusBox').getAttribute('state'), 'info');
