@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"net"
 	"os/exec"
 	"time"
 )
@@ -27,6 +28,9 @@ type Sources struct {
 	// Time control (control_time.go)
 	TimeControlFile string // last desired time state, on flash
 	TimeUsageFile   string // used minutes per MAC, on flash
+
+	// ResolveDNS is used only for the dedicated Private Relay endpoint sets.
+	ResolveDNS func(context.Context, string) ([]net.IP, error)
 
 	// Run executes a command and returns its standard output
 	Run func(name string, args ...string) ([]byte, error)
@@ -69,9 +73,10 @@ func RouterSources() Sources {
 		TimeControlFile: "/etc/nethera/time-control.json",
 		TimeUsageFile:   "/etc/nethera/time-usage.json",
 
-		Run:     runner(commandTimeout),
-		RunLong: runner(longCommandTimeout),
-		Now:     time.Now,
-		Sleep:   time.Sleep,
+		ResolveDNS: lookupGuardRelay,
+		Run:        runner(commandTimeout),
+		RunLong:    runner(longCommandTimeout),
+		Now:        time.Now,
+		Sleep:      time.Sleep,
 	}
 }

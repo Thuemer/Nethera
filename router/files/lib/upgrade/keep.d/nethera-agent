@@ -6,3 +6,4 @@
 /etc/nethera/
 /usr/share/nftables.d/table-post/90-nethera.nft
 /usr/share/nftables.d/table-post/91-nethera-time.nft
+/usr/share/nftables.d/table-post/91-nethera-dns-guard.nft

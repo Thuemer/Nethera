@@ -261,6 +261,10 @@ func applyDNSControl(src Sources, c dnsControl) controlPayload {
 		}
 	}
 
+	if err := applyDNSGuard(src, c); err != nil {
+		problems = append(problems, "DNS enforcement: "+err.Error())
+	}
+
 	if err := applyAdblock(src, c.Adblock); err != nil {
 		problems = append(problems, "adblock: "+err.Error())
 	}

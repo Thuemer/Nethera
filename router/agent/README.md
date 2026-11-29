@@ -107,3 +107,65 @@ approval, a distinct test and management MAC, synchronized time, and no existing
 time configuration/objects. It blocks only the test device until a near-future
 minute boundary, with an independent 180-second cleanup watchdog. Never run it
 as part of unattended deployment or against a household device without consent.
+
+## Website filtering in private browsers
+
+Updated builds automatically apply DNS enforcement with the dashboard DNS state.
+TCP/UDP port 53 is redirected to the router for filtered LAN clients; port 853
+and dedicated known encrypted-DNS endpoints on 443 are rejected. Network rules
+and AdBlock protect the whole LAN; device-only rules enforce DNS only for those
+MAC addresses. Router-originated DNS and ordinary HTTPS remain available.
+
+While any filter is active, the shared resolver returns negative responses for
+Apple's `mask.icloud.com` / `mask-h2.icloud.com` and Mozilla's
+`use-application-dns.net`. This makes Private Relay unavailable **network-wide**;
+website restrictions themselves still follow their selected group/device scope.
+The observed Apple CNAME target is also negated. Dedicated relay addresses are
+resolved by the router and rejected only for protected clients, including cached
+addresses; their own runtime nft sets refresh without reloading other sets.
+
+Sources: [Apple network guidance](https://developer.apple.com/icloud/prepare-your-network-for-icloud-private-relay/),
+[Mozilla canary](https://support.mozilla.org/en-US/kb/configuring-networks-disable-dns-over-https),
+[dnsmasq manual](https://thekelleys.org.uk/dnsmasq/docs/dnsmasq-man.html).
+Private browsing itself does not exempt network rules. Arbitrary VPNs, proxies,
+unknown manually selected DoH services, and already offloaded long-lived sessions
+are outside the guarantee of a DNS filter; do not label this as universal VPN
+prevention. Reopen sessions for physical acceptance testing.
+
+### Upgrade a router retaining its verified DNS/time agent
+
+Use the standalone guard when replacing the existing agent would risk unrelated
+features. Build from `router/agent`:
+
+```sh
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath \
+  -ldflags '-s -w -X main.version=dns-guard-20261129-v3' -o nethera-dns-guard .
+```
+
+Deliver the binary, `router/install-dns-guard.sh` and
+`router/files/etc/init.d/nethera-dns-guard` to a private staging directory on the
+router (use distinct destination names for the binary and init script). Run:
+
+```sh
+sh install-dns-guard.sh ./binary ./init
+```
+
+The installer backs up previous guard-owned files, validates and applies the
+saved dashboard state, enables a separate procd service, and installs its
+sysupgrade keep list. It does not replace the installed DNS/time or priority
+executables, edit UCI or alter saved rules. No cloud rollout is required for
+router enforcement. The companion retries state changes every five seconds;
+health is `/tmp/nethera-dns-guard-status.json`. For the old agent, its cloud DNS
+acknowledgement does **not** attest to companion health. New agent builds include
+guard errors in the existing DNS acknowledgement. When upgrading to those builds,
+stop/disable and remove the companion service first so there is one owner.
+
+Owned generated files: `nethera-dns-guard.conf` in the current dnsmasq include
+directory, and `/usr/share/nftables.d/table-post/91-nethera-dns-guard.nft`.
+Removing the final filter removes these includes automatically. To uninstall only
+the companion, stop/disable `nethera-dns-guard`, remove its owned generated files,
+reload `fw4`, restart `dnsmasq`, and remove its binary, init script and keep list.
+Do not delete `90-nethera.nft`, time rules, priority rules or saved desired state.
+
+Validation commands and packet-test coverage are in
+[tests/dns-guard](../tests/dns-guard/README.md).

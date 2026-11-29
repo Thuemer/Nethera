@@ -21,6 +21,8 @@ import (
 var version = "dev"
 
 func main() {
+	dnsGuardOnly := flag.Bool("dns-guard-only", false, "follow saved DNS state without replacing DNS/time/priority services")
+	dnsGuardOnce := flag.Bool("dns-guard-once", false, "apply saved DNS guard state once")
 	priorityTCPProbe := flag.Bool("priority-tcp-probe", false, "run WAN-bound TCP latency probes for the priority controller")
 	priorityOnly := flag.Bool("priority-only", false, "run independent priority worker, without DNS control")
 	priorityApply := flag.String("priority-apply", "", "apply a checked priority JSON file once")
@@ -31,6 +33,15 @@ func main() {
 
 	if *showVersion {
 		fmt.Println("nethera-agent", version)
+		return
+	}
+
+	if *dnsGuardOnly || *dnsGuardOnce {
+		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+		defer stop()
+		if err := runDNSGuard(ctx, RouterSources(), *dnsGuardOnce); err != nil {
+			log.Fatal(err)
+		}
 		return
 	}
 
@@ -108,6 +119,7 @@ func main() {
 
 	log.Printf("started for router %d, every %s", cfg.RouterID, cfg.Interval)
 	// Applies the blocks saved on flash right away, then every new message from the backend
+	go runGuardRelayRefresh(ctx, agent.src)
 	go agent.RunControl(ctx)
 	go agent.RunTimeControl(ctx)
 

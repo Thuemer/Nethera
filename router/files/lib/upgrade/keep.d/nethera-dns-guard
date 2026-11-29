@@ -1,0 +1,5 @@
+/usr/bin/nethera-dns-guard
+/etc/init.d/nethera-dns-guard
+/etc/rc.d/S99nethera-dns-guard
+/etc/rc.d/K10nethera-dns-guard
+/usr/share/nftables.d/table-post/91-nethera-dns-guard.nft

@@ -52,6 +52,8 @@ func controlSources(t *testing.T, nftset bool) (Sources, *[]string) {
 			return []byte("0\n"), nil
 		}
 		switch line {
+		case "ubus call network.interface.lan status":
+			return []byte(`{"l3_device":"br-lan"}`), nil
 		case "dnsmasq --version":
 			if nftset {
 				return []byte("Compile time options: IPv6 GNU-getopt no-DBus UBus no-i18n nftset auth"), nil
