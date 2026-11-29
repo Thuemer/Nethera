@@ -8,10 +8,10 @@ let primaryRouterPromise = null;
 function formatDateTime(value) {
     if (!value) return '—';
 
-    const date = new Date(value);
+    const date = NetheraTime.parse(value);
     if (Number.isNaN(date.getTime())) return '—';
 
-    return date.toLocaleString('de-DE', {
+    return date.toLocaleString('de-AT', { timeZone: 'Europe/Vienna',
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',
@@ -23,10 +23,10 @@ function formatDateTime(value) {
 function formatTime(value) {
     if (!value) return '--:--';
 
-    const date = new Date(value);
+    const date = NetheraTime.parse(value);
     if (Number.isNaN(date.getTime())) return '—';
 
-    return date.toLocaleTimeString('de-DE', {
+    return date.toLocaleTimeString('de-AT', { timeZone: 'Europe/Vienna',
         hour: '2-digit',
         minute: '2-digit'
     });
@@ -36,7 +36,7 @@ const SPEED_WINDOW_MS = 60 * 60 * 1000;
 const SPEED_GAP_MS = 3 * 60 * 1000;
 
 function sortByTimestamp(items) {
-    return [...(items || [])].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+    return [...(items || [])].sort((a, b) => NetheraTime.parse(a.timestamp) - NetheraTime.parse(b.timestamp));
 }
 
 function formatSpeed(value) {
@@ -237,7 +237,7 @@ class SpeedCard extends HTMLElement {
         try {
             const router = await getPrimaryRouter();
             const sorted = sortByTimestamp(router?.speedStats)
-                .map(entry => ({ ...entry, time: new Date(entry.timestamp).getTime() }))
+                .map(entry => ({ ...entry, time: NetheraTime.parse(entry.timestamp).getTime() }))
                 .filter(entry => Number.isFinite(entry.time));
             // The router reports every 30 s; a full day of points is unreadable on a card, so show the last hour.
             const end = sorted.at(-1)?.time;
@@ -606,7 +606,7 @@ class ClientsCard extends HTMLElement {
             const router = await getPrimaryRouter();
             this.available = router?.dataMode !== 'unavailable';
             this.devices = NetheraApi.onlineDevices(router)
-                .slice().sort((a, b) => new Date(b.lastSeen || 0) - new Date(a.lastSeen || 0));
+                .slice().sort((a, b) => NetheraTime.parse(b.lastSeen || 0) - NetheraTime.parse(a.lastSeen || 0));
         } catch (error) {
             this.available = false;
             this.devices = [];

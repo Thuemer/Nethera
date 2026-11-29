@@ -123,7 +123,7 @@ function renderStatus() {
   el('confirmation').hidden = !pending;
   el('confirmConfig').disabled = saving || currentStatus?.waiting;
   el('rollbackConfig').disabled = saving || currentStatus?.waiting;
-  if (pending) el('confirmationText').textContent = report.error ? 'Die Änderung ist noch nicht bestätigt. Nimm sie zurück oder warte auf die automatische Rücknahme.' : `Bitte prüfe Internet und WLAN. Ohne Bestätigung werden die Änderungen automatisch zurückgenommen (bis ${new Date(report.pendingUntil * 1000).toLocaleTimeString('de-AT')}).`;
+  if (pending) el('confirmationText').textContent = report.error ? 'Die Änderung ist noch nicht bestätigt. Nimm sie zurück oder warte auf die automatische Rücknahme.' : `Bitte prüfe Internet und WLAN. Ohne Bestätigung werden die Änderungen automatisch zurückgenommen (bis ${new Date(report.pendingUntil * 1000).toLocaleTimeString('de-AT', {timeZone:'Europe/Vienna'})}).`;
   if (!currentStatus?.available) setStatus('Die Router-Anbindung für Einstellungen ist noch nicht installiert.', 'info');
   else if (!currentStatus.fresh) setStatus('Keine aktuellen Routerwerte. Bearbeiten ist bis zur nächsten Verbindung gesperrt.', 'info');
   else if (currentStatus.timedOut) setStatus('Der Router hat die Anfrage nicht rechtzeitig bestätigt. Aktuelle Werte neu laden und erneut versuchen.', 'error');

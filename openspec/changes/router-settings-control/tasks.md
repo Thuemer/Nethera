@@ -34,3 +34,8 @@
 - [x] 6.1 Clarify shared-password device removal and report missing API/auth failures accurately.
 - [x] 6.2 Expose sanitized hardware/network details and revision-checked WLAN visibility, preserving older agents.
 - [x] 6.3 Offer the requested Nethera name as an explicit saved change; verify UI, backend and worker contracts and document rollout.
+
+## 7. Austrian dashboard time
+
+- [x] 7.1 Parse legacy Cloud UTC telemetry explicitly and display all dashboard timestamps in Europe/Vienna, including schedules and DST.
+- [x] 7.2 Verify winter/summer/clock-transition cases and independent browser timezones; include shared helper and affected pages in the cloud release.

@@ -16,6 +16,7 @@ function harness(routers = []) {
       return { ok: status === 200, status, json: async () => value };
     }
   });
+  vm.runInContext(readFileSync(`${__dirname}/../nethera-time.js`, 'utf8'), context);
   vm.runInContext(readFileSync(`${__dirname}/../api.js`, 'utf8'), context);
   return { context, calls, run: source => vm.runInContext(source, context) };
 }
