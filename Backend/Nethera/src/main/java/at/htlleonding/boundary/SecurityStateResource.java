@@ -1,6 +1,7 @@
 package at.htlleonding.boundary;
 
 import at.htlleonding.control.RouterControlChanged;
+import at.htlleonding.control.TimeScheduleChanges;
 import at.htlleonding.model.*;
 import at.htlleonding.services.CurrentRouter;
 import io.quarkus.security.Authenticated;
@@ -29,6 +30,10 @@ public class SecurityStateResource {
 
     @Inject
     CurrentRouter currentRouter;
+
+    // Group members inherit the group's schedules and instant actions
+    @Inject
+    TimeScheduleChanges timeChanges;
 
     // Only rules of the caller's router: directly by router_id, or through the router's devices
     @GET
@@ -84,7 +89,17 @@ public class SecurityStateResource {
         entityManager.createQuery("DELETE FROM DeviceGroupMember m WHERE m.groupId = :groupId")
                 .setParameter("groupId", groupId)
                 .executeUpdate();
+        // target_id has no foreign key, so the group's time rules are removed here
+        entityManager.createQuery("DELETE FROM ScheduleAssignment a WHERE a.targetType = :type AND a.targetId = :groupId")
+                .setParameter("type", ScheduleAssignment.TARGET_GROUP)
+                .setParameter("groupId", groupId)
+                .executeUpdate();
+        entityManager.createQuery("DELETE FROM TimeOverride o WHERE o.targetType = :type AND o.targetId = :groupId")
+                .setParameter("type", ScheduleAssignment.TARGET_GROUP)
+                .setParameter("groupId", groupId)
+                .executeUpdate();
         entityManager.remove(group);
+        timeChanges.changed(group.getRouterId());
         return Response.noContent().build();
     }
 
@@ -111,6 +126,7 @@ public class SecurityStateResource {
         if (member.getId() == null) {
             entityManager.persist(member);
         }
+        timeChanges.changed(currentRouter.require().getId());
         return memberDto(member);
     }
 
@@ -125,6 +141,7 @@ public class SecurityStateResource {
                 .setParameter("groupId", groupId)
                 .setParameter("deviceId", deviceId)
                 .executeUpdate();
+        timeChanges.changed(currentRouter.require().getId());
         return Response.noContent().build();
     }
 

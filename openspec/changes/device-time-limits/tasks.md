@@ -2,31 +2,58 @@ Phase A (compatible daily-rule bridge) is tracked in section 8. The original
 reusable-schedule redesign below remains Phase B; unchecked tasks are not claimed
 complete by connecting the existing API. See design D11.
 
+### Phase B delivery split (29 November 2026)
+
+Phase B is delivered in two steps so the live frontend never breaks:
+
+- **B1 – backend, additive (now):** groups 1–4 without 1.5, 2.6 and the
+  preset change from design D10. The new schedule model, API and desired state
+  are built **next to** the existing `api/device-time-limits` bridge.
+  `TimeControlPublisher` picks its source with `nethera.time.source`
+  (`legacy` = Phase A `DeviceTimeLimit` bridge, default; `schedules` = new model).
+  The 1.6 migration creates the tables and columns only. Copying
+  `device_time_limit` rows is a separate script (1.8) that runs at the switch,
+  so rules edited through the old API meanwhile are not lost.
+- **B2 – switch together with the frontend (group 6):** run 1.8, set
+  `nethera.time.source=schedules`, then do 1.5, 2.6 and D10 (presets stop
+  copying time fields) in the same release as the rebuilt Internetzeiten page.
+  Tasks 1.5 and 2.6 belong to B2 and must not be shipped before group 6.
+
+B1 status (29 November 2026): groups 1–4 backend done except 1.5, 1.8 and 2.6.
+Implementation notes: `TimeScheduleChanges` is the shared write hook (lock router,
+prepare version, publish after commit; no-op in `legacy`). Group membership and
+router time settings also trigger it. In `schedules` mode the minute retry also
+republishes routers that have schedules or overrides, so expired overrides drop
+out. `Config` time defaults are set in `@PrePersist` so older clients that omit
+the fields keep the stored values. Tests: `TimeScheduleDesiredStateTest` (unit),
+`ScheduleTimeControlIT` (REST → MQTT → status with `nethera.time.source=schedules`).
+
 ## 1. Data model and migration
 
-- [ ] 1.1 Replace the POJO `model/Schedule.java` with an entity `Schedule` (`id`, `routerId`, `name`) implementing `RouterScoped`, with `@ElementCollection` of `@Embeddable ScheduleWindow` (`weekdays`, `fromTime`, `untilTime`) and `ScheduleBudget` (`weekdays`, `minutes`) and a `findByRouter` named query
-- [ ] 1.2 Add entities `ScheduleAssignment` (`scheduleId`, `targetType`, `targetId`, `status`, unique on schedule+target) and `TimeOverride` (`routerId`, `targetType`, `targetId`, `mode`, `untilTs`, unique on target) with named queries by router / schedule / target
+- [x] 1.1 Replace the POJO `model/Schedule.java` with an entity `Schedule` (`id`, `routerId`, `name`) implementing `RouterScoped`, with `@ElementCollection` of `@Embeddable ScheduleWindow` (`weekdays`, `fromTime`, `untilTime`) and `ScheduleBudget` (`weekdays`, `minutes`) and a `findByRouter` named query
+- [x] 1.2 Add entities `ScheduleAssignment` (`scheduleId`, `targetType`, `targetId`, `status`, unique on schedule+target) and `TimeOverride` (`routerId`, `targetType`, `targetId`, `mode`, `untilTs`, unique on target) with named queries by router / schedule / target
 - [x] 1.3 Add entity `TimeControlState` (`routerId` PK, desired/applied version, desired content, applied, clockSynced, error, checkedAt, report as text) with `versionConfirmed()`
-- [ ] 1.4 Add `timezone` (default `Europe/Vienna`) and `timeLimitsUntilClockSync` (default `OPEN`) to `Config`
-- [ ] 1.5 Remove `DeviceTimeLimit`, `DeviceTimeLimitsRepository`, `DeviceTimeLimitDto` and `DeviceTimeLimitsResource`; fix all compile references (`SecurityStateResource`, tests)
-- [ ] 1.6 Write `Backend/Nethera/migrations/20261120_time_schedules.sql` (additive, idempotent): new tables, config columns with defaults, copy of `device_time_limit` rows as in the spec "Existing time limits are migrated"
-- [ ] 1.7 Update `import.sql` / `import_extended.sql`: replace time-limit seeds with seeded schedules and assignments for router 1
+- [x] 1.4 Add `timezone` (default `Europe/Vienna`) and `timeLimitsUntilClockSync` (default `OPEN`) to `Config`
+- [ ] 1.5 **(B2)** Remove `DeviceTimeLimit`, `DeviceTimeLimitsRepository`, `DeviceTimeLimitDto` and `DeviceTimeLimitsResource`; fix all compile references (`SecurityStateResource`, tests)
+- [x] 1.6 Write `Backend/Nethera/migrations/20261120_time_schedules.sql` (additive, idempotent): new tables and config columns with defaults only (no data copy, see 1.8)
+- [x] 1.7 Update `import.sql` / `import_extended.sql`: add seeded schedules and assignments for router 1 next to the existing time-limit seeds (remove those in B2) — only `import_extended.sql` changed: `import.sql` is loaded by no profile and has no time seeds
+- [ ] 1.8 **(B2)** Write `Backend/Nethera/migrations/20261129_time_schedules_copy.sql` (idempotent): copy `device_time_limit` rows into schedules with one device assignment each, as in the spec "Existing time limits are migrated"; run right before switching `nethera.time.source=schedules`
 
 ## 2. Schedule API
 
-- [ ] 2.1 Add validation helpers to `RequestValidation`: weekday lists, `HH:mm` with `from != until`, budget minutes, unique weekday per budget list, name length, max 20 windows, IANA time zone, `OPEN`/`BLOCK`, future instant
-- [ ] 2.2 `SchedulesResource`: `GET`, `POST` (201), `PUT /{id}` (replace windows/budgets), `DELETE /{id}` (cascade assignments); scoped with `CurrentRouter`, fires `RouterControlChanged`
-- [ ] 2.3 `ScheduleAssignmentsResource`: `POST` (target ownership check for DEVICE/GROUP, 409 on duplicate), `PUT /{id}` (status), `DELETE /{id}`; fires `RouterControlChanged`
-- [ ] 2.4 `TimeOverridesResource`: `PUT/DELETE /{targetType}/{targetId}` (replace existing, reject past `until`); fires `RouterControlChanged`
-- [ ] 2.5 Group deletion in `SecurityStateResource` also deletes the group's assignments and override
-- [ ] 2.6 `GET /api/security/state`: replace `timeLimits` with `schedules`, `scheduleAssignments` and active `timeOverrides`; ignore `usedMinutesToday` everywhere
-- [ ] 2.7 `ConfigsResource`: read, validate and save `timezone` and `timeLimitsUntilClockSync`
+- [x] 2.1 Add validation helpers to `RequestValidation`: weekday lists, `HH:mm` with `from != until`, budget minutes, unique weekday per budget list, name length, max 20 windows, IANA time zone, `OPEN`/`BLOCK`, future instant
+- [x] 2.2 `SchedulesResource`: `GET`, `POST` (201), `PUT /{id}` (replace windows/budgets), `DELETE /{id}` (cascade assignments); scoped with `CurrentRouter`, fires `RouterControlChanged`
+- [x] 2.3 `ScheduleAssignmentsResource`: `POST` (target ownership check for DEVICE/GROUP, 409 on duplicate), `PUT /{id}` (status), `DELETE /{id}`; fires `RouterControlChanged`
+- [x] 2.4 `TimeOverridesResource`: `PUT/DELETE /{targetType}/{targetId}` (replace existing, reject past `until`); fires `RouterControlChanged`
+- [x] 2.5 Group deletion in `SecurityStateResource` also deletes the group's assignments and override
+- [ ] 2.6 **(B2)** `GET /api/security/state`: replace `timeLimits` with `schedules`, `scheduleAssignments` and active `timeOverrides`; ignore `usedMinutesToday` everywhere
+- [x] 2.7 `ConfigsResource`: read, validate and save `timezone` and `timeLimitsUntilClockSync`
 
 ## 3. Desired state and publishing
 
-- [ ] 3.1 `control/TimeDesiredState.build(...)`: pure function resolving active assignments of device and groups, union of windows, smallest budget per weekday, combined block/allow overrides (latest end, null = indefinite, expired dropped), devices with valid MAC only, sorted for stable JSON
-- [ ] 3.2 Unit tests for `TimeDesiredState`: two schedules on one device, group + device budget, paused assignment, block beats allow, expired override, device in two groups, foreign router data ignored
-- [ ] 3.3 `control/TimeControlPublisher`: observes `RouterControlChanged` (AFTER_SUCCESS) and startup, builds the v1 message (design D5), bumps the version only on content change, publishes retained QoS 1 on `nethera/<id>/config/time`; disabled in SSH mode
+- [x] 3.1 `control/TimeDesiredState.build(...)`: pure function resolving active assignments of device and groups, union of windows, smallest budget per weekday, combined block/allow overrides (latest end, null = indefinite, expired dropped), devices with valid MAC only, sorted for stable JSON
+- [x] 3.2 Unit tests for `TimeDesiredState`: two schedules on one device, group + device budget, paused assignment, block beats allow, expired override, device in two groups, foreign router data ignored
+- [x] 3.3 `control/TimeControlPublisher`: observes `RouterControlChanged` (AFTER_SUCCESS) and startup, builds the v1 message (design D5), bumps the version only on content change, publishes retained QoS 1 on `nethera/<id>/config/time`; disabled in SSH mode. B1: choose the source with `nethera.time.source` (`legacy` default, `schedules`) and take timezone/`untilClockSync` from `Config` in `schedules` mode
 - [x] 3.4 Add the outgoing channel configuration for `config/time` in `application.properties` (dev, test, Compose, LeoCloud env if needed)
 
 ## 4. Router report and status
@@ -34,7 +61,7 @@ complete by connecting the existing API. See design D11.
 - [x] 4.1 `TelemetryMessageHandler` / `TelemetryPayloadParser`: accept stream `time` (design payload), reject invalid payloads like the other streams
 - [x] 4.2 `telemetry/TimeIngestor`: store the report in `TimeControlState`, ignore reports with an older router timestamp
 - [x] 4.3 `RouterControlResource.status`: fill `timeLimits` per device ID (`applied`; `blockedNow`, `reason`, `usedMinutesToday`, `budgetMinutesToday` only when online, confirmed and reported) and add `capabilities.timeControl`
-- [ ] 4.4 Integration tests: ownership (404 for foreign schedule/group/device), validation (400 cases from the spec), duplicate assignment (409), cascade on schedule and group delete, published message content and version stability, status with confirmed / pending / offline report
+- [x] 4.4 Integration tests: ownership (404 for foreign schedule/group/device), validation (400 cases from the spec), duplicate assignment (409), cascade on schedule and group delete, published message content and version stability, status with confirmed / pending / offline report
 
 ## 5. Router agent
 

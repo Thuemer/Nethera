@@ -1,6 +1,7 @@
 package at.htlleonding.boundary;
 
 import at.htlleonding.control.RouterControlChanged;
+import at.htlleonding.control.TimeScheduleChanges;
 import at.htlleonding.model.Config;
 import at.htlleonding.repository.ConfigsRepository;
 import at.htlleonding.services.CurrentRouter;
@@ -30,6 +31,9 @@ public class ConfigsResource {
     @Inject
     Event<RouterControlChanged> routerControlChanged;
 
+    @Inject
+    TimeScheduleChanges timeChanges;
+
     @GET
     @Produces(MediaType.APPLICATION_JSON)
     @Path("list")
@@ -57,8 +61,18 @@ public class ConfigsResource {
         config.setGatewayIp(input.getGatewayIp());
         config.setGuestNetwork(input.getGuestNetwork());
         config.setProfiling(input.getProfiling());
+        // Router time settings (time-schedules). Older clients do not send them: keep the stored values.
+        if (input.getTimezone() != null) {
+            config.setTimezone(RequestValidation.timezone("timezone", input.getTimezone()));
+        }
+        if (input.getTimeLimitsUntilClockSync() != null) {
+            config.setTimeLimitsUntilClockSync(RequestValidation.oneOf("timeLimitsUntilClockSync",
+                    input.getTimeLimitsUntilClockSync(), List.of(Config.CLOCK_SYNC_OPEN, Config.CLOCK_SYNC_BLOCK)));
+        }
         // dnsBlocking is the adblock switch the router has to apply
         routerControlChanged.fire(new RouterControlChanged());
-        return entityManager.merge(config);
+        Config saved = entityManager.merge(config);
+        timeChanges.changed(saved.getRouterId());
+        return saved;
     }
 }

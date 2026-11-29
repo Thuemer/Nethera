@@ -43,10 +43,46 @@ public class TimeControlPublisher {
     Multi<Message<byte[]>> outgoing() { return outgoing; }
     public boolean enabled() { return config.mode() != TelemetryMode.SSH; }
 
+    // legacy = Phase A daily rules (DeviceTimeLimit), schedules = Phase B model. Switched together
+    // with the rebuilt frontend (tasks.md "Phase B delivery split").
+    @ConfigProperty(name = "nethera.time.source", defaultValue = "legacy")
+    String source;
+
+    public boolean schedulesActive() {
+        return "schedules".equalsIgnoreCase(source.trim());
+    }
+
     public TimeDesiredState desired(long routerId) {
+        if (schedulesActive()) {
+            return fromSchedules(routerId);
+        }
         return TimeDesiredState.build(routerId, em.createQuery(
                 "SELECT l FROM DeviceTimeLimit l JOIN FETCH l.device d JOIN FETCH d.router WHERE d.router.id = :id", DeviceTimeLimit.class)
                 .setParameter("id", routerId).getResultList());
+    }
+
+    private TimeDesiredState fromSchedules(long routerId) {
+        Config config = em.createQuery("SELECT c FROM Config c WHERE c.routerId = :id", Config.class)
+                .setParameter("id", routerId).getResultStream().findFirst().orElse(null);
+        String timezone = config == null || config.getTimezone() == null ? Config.DEFAULT_TIMEZONE : config.getTimezone();
+        String untilClockSync = config == null || config.getTimeLimitsUntilClockSync() == null
+                ? Config.CLOCK_SYNC_OPEN : config.getTimeLimitsUntilClockSync();
+        List<ConnectedDevice> devices = em.createQuery(
+                "SELECT d FROM ConnectedDevice d JOIN FETCH d.router WHERE d.router.id = :id ORDER BY d.id", ConnectedDevice.class)
+                .setParameter("id", routerId).getResultList();
+        List<DeviceGroup> groups = em.createQuery("SELECT g FROM DeviceGroup g WHERE g.routerId = :id", DeviceGroup.class)
+                .setParameter("id", routerId).getResultList();
+        List<DeviceGroupMember> members = em.createQuery(
+                "SELECT m FROM DeviceGroupMember m WHERE m.groupId IN (SELECT g.id FROM DeviceGroup g WHERE g.routerId = :id)", DeviceGroupMember.class)
+                .setParameter("id", routerId).getResultList();
+        List<Schedule> schedules = em.createNamedQuery(Schedule.QUERY_FIND_BY_ROUTER, Schedule.class)
+                .setParameter("routerId", routerId).getResultList();
+        List<ScheduleAssignment> assignments = em.createNamedQuery(ScheduleAssignment.QUERY_FIND_BY_ROUTER, ScheduleAssignment.class)
+                .setParameter("routerId", routerId).getResultList();
+        List<TimeOverride> overrides = em.createNamedQuery(TimeOverride.QUERY_FIND_BY_ROUTER, TimeOverride.class)
+                .setParameter("routerId", routerId).getResultList();
+        return TimeDesiredState.fromSchedules(routerId, timezone, untilClockSync, devices, groups, members,
+                schedules, assignments, overrides, java.time.Instant.now());
     }
 
     public static String content(TimeDesiredState desired) {
@@ -98,8 +134,16 @@ public class TimeControlPublisher {
     void retry() {
         if (!enabled()) return;
         try {
-            List<Long> ids = QuarkusTransaction.requiringNew().call(() ->
-                    em.createQuery("SELECT s.routerId FROM TimeControlState s", Long.class).getResultList());
+            List<Long> ids = QuarkusTransaction.requiringNew().call(() -> {
+                java.util.TreeSet<Long> routers = new java.util.TreeSet<>(
+                        em.createQuery("SELECT s.routerId FROM TimeControlState s", Long.class).getResultList());
+                if (schedulesActive()) {
+                    // Schedules need no explicit activation; overrides also expire, which changes the content
+                    routers.addAll(em.createQuery("SELECT DISTINCT s.routerId FROM Schedule s", Long.class).getResultList());
+                    routers.addAll(em.createQuery("SELECT DISTINCT o.routerId FROM TimeOverride o", Long.class).getResultList());
+                }
+                return List.copyOf(routers);
+            });
             ids.forEach(this::publish);
         } catch (Exception e) { LOG.warn("Time control retry: " + e.getMessage()); }
     }

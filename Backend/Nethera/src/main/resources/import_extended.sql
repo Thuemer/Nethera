@@ -29,6 +29,25 @@ INSERT INTO security_preset (router_id, name, description, blocklist_id, time_li
     (1, 'Gaming erlaubt', 'Gaming-PC mit Prioritaet, aber ohne Nachtfreigabe', 2, 240, '23:00', '08:00', false, true),
     (1, 'Nur Schutzfilter', 'Keine Zeitgrenze, aber Werbung und Tracker reduzieren', 4, null, null, null, false, false);
 
+-- Zeitplaene (Phase B). Werden erst mit nethera.time.source=schedules an den Router gesendet.
+-- Gruppen-IDs: 1 = Kinder, 2 = Arbeit & Schule (Reihenfolge der device_group-Inserts oben)
+INSERT INTO schedule (router_id, name) VALUES
+    (1, 'Nachtruhe'),
+    (1, 'Lernzeit');
+
+INSERT INTO schedule_window (schedule_id, position, weekdays, from_time, until_time) VALUES
+    (1, 0, 'SU,MO,TU,WE,TH', '21:00', '07:00'),
+    (1, 1, 'FR,SA', '22:30', '08:00'),
+    (2, 0, 'MO,TU,WE,TH,FR', '14:00', '16:00');
+
+INSERT INTO schedule_budget (schedule_id, position, weekdays, minutes) VALUES
+    (1, 0, 'MO,TU,WE,TH,FR', 120),
+    (1, 1, 'SA,SU', 240);
+
+INSERT INTO schedule_assignment (schedule_id, target_type, target_id, status) VALUES
+    (1, 'GROUP', 1, 'active'),
+    (2, 'GROUP', 2, 'paused');
+
 -- User-/UI-Einstellungen
 INSERT INTO user_setting (setting_key, setting_value) VALUES
     ('account.displayName', 'Deniz'),

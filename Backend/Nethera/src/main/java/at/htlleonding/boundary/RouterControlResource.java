@@ -124,7 +124,7 @@ public class RouterControlResource {
                 blocklists,
                 time.devices(),
                 confirmed ? state.getError() : null,
-                time.checkedAt(), time.error(), "Europe/Vienna", time.applied());
+                time.checkedAt(), time.error(), time.timezone() == null ? "Europe/Vienna" : time.timezone(), time.applied());
     }
 
     // The agent installs adblock-fast by itself as soon as adblock is wanted. So "install" switches
