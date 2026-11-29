@@ -390,7 +390,7 @@ spec:
         - name: ghcr-pull
       containers:
         - name: frontend
-          image: ghcr.io/denizbernecker/nethera-frontend:20261129-152313@sha256:a2ff5f3872d6da25955d041ef9b629779b27d862d232c33182c306b5e4e32015
+          image: ghcr.io/denizbernecker/nethera-frontend:20261129-162621@sha256:44f88784f386f2daf9af3986c3ae3dd693b914391b4061fd593808c421756964
           imagePullPolicy: Always
           ports:
             - containerPort: 80

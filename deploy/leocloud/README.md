@@ -48,6 +48,48 @@ ein Cloud-Rollout synchronisiert diese Daten automatisch.
 
 ### Aktiver kompatibler Cloud-Stand (29.11.2026)
 
+Frontend-Polish auf Branch `fix/frontend-consistency`, Quellcommit `813dbc3`.
+Team-Branches vor Commit, Push und Rollout erneut abgerufen; keine neuen Commits,
+kein Merge und kein Force-Push. Bestehende Cloud-Anmeldung und gemeinsame Router-
+Nutzung bleiben erhalten. **Nur das Frontend wurde ausgetauscht.**
+
+- Frontend: `ghcr.io/denizbernecker/nethera-frontend:20261129-162621@sha256:44f88784f386f2daf9af3986c3ae3dd693b914391b4061fd593808c421756964`
+- Backend unveraendert: `ghcr.io/denizbernecker/nethera-backend:20261129-152313@sha256:6d54a4429b99dec0c0568966342e8ca72f17547e215f831242e31a28ef3350c8`
+
+Frontend reproduzieren: `node deploy/leocloud/prepare-time-release.mjs /tmp/nethera-release-813dbc3 813dbc3`,
+dann ausschliesslich `Applikation/Dockerfile` aus dem erzeugten Verzeichnis bauen.
+Kein ungepruefter direkter Main-Build. Die beiden gemeinsamen Stylesheets werden
+jetzt ebenso aus dem freigegebenen Quellstand uebernommen. Genau neun UI-Dateien
+unterscheiden sich vom vorherigen Cloud-Image; Website, Login, API-Helfer und die
+uebrigen Funktionsdateien bleiben bytegleich. Topologie nur mit expliziter Auswahl
+`Alle Geraete / Nur online`, ohne weiteres Design-/Renderer-Update.
+
+128 Quellstand-/Release-Tests und 121 anwendbare Tests des kompatiblen Builds
+bestanden. Alle acht Browser-Suiten am neuen Image/Release erfolgreich, darunter
+alle fuenf Feature-Vertraege, 83 allgemeine und 42 Polish-Szenarien. Die fuenf
+Ownership-Login-Tests gehoeren nicht zur bestehenden Cloud-Anmeldung und wurden
+nur im Quellstand gewertet. Danach erneut Praesentations-, Polish- und beide
+Topologie-Layouttests an den echten Cloud-Dateien mit abgefangenen API-Fixtures.
+
+Abschluss 17:32 Uhr Wien: alle 83 Dateien ueber HTTPS per SHA-256 geprueft,
+Startseite 200, Cache-Header unveraendert, Pod-Digest identisch mit privater Registry.
+Das Image nutzt dieselben acht Nginx-Basislayers und dieselbe Serverkonfiguration.
+Atomarer Patch mit Ressourcenversions-/Spec-Vorbedingungen nur am Frontend-Image.
+Vorher-/Nachhervergleich: fuenf geschuetzte Deployments und deren Pods, 14 weitere
+Ressourcen (Services, Ingress, PVCs, ConfigMaps) und vier Secret-Metadaten unveraendert.
+Keine DB-Migration, kein DB-Schreibzugriff, kein Neustart von Backend/Keycloak/Broker,
+keine Routerbefehle oder Routersoftware-Aenderung. Physischer Routertest und erneute
+manuelle Passwort-Anmeldung wurden bei diesem reinen UI-Rollout nicht durchgefuehrt.
+
+Rollback ausschliesslich Frontend auf
+`ghcr.io/denizbernecker/nethera-frontend:20261129-152313@sha256:a2ff5f3872d6da25955d041ef9b629779b27d862d232c33182c306b5e4e32015`.
+Geschuetzte Vorherwerte, Image-Patch und Dateihashes:
+`~/NetheraBackups/20261129-frontend-consistency/`. Kein voller Stack-Apply und kein
+DB-Restore. Die vorhandene Datenbanksicherung vom vorigen Backend-Rollout bleibt
+unveraendert; fuer diesen Frontend-Wechsel war keine neue Datenmigration notwendig.
+
+### Basis vor dem Frontend-Polish (29.11.2026)
+
 Branch `release/router-settings-cloud`, Quellcommit `164201c`, inklusive Nicos
 Commits `866aa36` und `1f48193` sowie Prioritaets-Mitgliedschaftsfix `cb28397`.
 GitHub vor Integration, Push und Abschluss erneut abgeglichen; kein Force-Push.

@@ -24,7 +24,7 @@
 
 ## 5. Approved frontend-only release (29.11.2026)
 - [x] 5.1 Refresh remote branches and inspect the running cloud image; obtain frontend-only build/deployment approval.
-- [ ] 5.2 Include reviewed styles in the compatible release and verify unchanged backend, login, website and feature contracts.
-- [ ] 5.3 Commit and push `fix/frontend-consistency` after another remote check, without force-push.
-- [ ] 5.4 Preserve rollback metadata, build/test the exact image and update only the frontend image with preconditions.
-- [ ] 5.5 Verify deployed hashes/digest and protected resources; update release documentation and push metadata safely.
+- [x] 5.2 Include reviewed styles in the compatible release and verify unchanged backend, login, website and feature contracts.
+- [x] 5.3 Commit and push `fix/frontend-consistency` after another remote check, without force-push.
+- [x] 5.4 Preserve rollback metadata, build/test the exact image and update only the frontend image with preconditions.
+- [x] 5.5 Verify deployed hashes/digest and protected resources; update release documentation and push metadata safely.
