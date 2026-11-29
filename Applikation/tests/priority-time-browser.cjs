@@ -87,6 +87,13 @@ const root=process.env.NETHERA_TEST_ROOT||path.resolve(__dirname,'..');
     await page.keyboard.press('Escape');
   }
   await page.locator('#onlineDeviceFilter').click();
+  assert.equal(await page.locator('#onlineDeviceFilter').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#allDeviceFilter').getAttribute('aria-pressed'),'false');
+  await page.locator('#allDeviceFilter').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#allDeviceFilter').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#onlineDeviceFilter').getAttribute('aria-pressed'),'false');
+  assert.equal(writes.length,0,'Display choices must not write router settings');
 
   await page.selectOption('#priorityMode','high',{force:true});
   await page.locator('#priorityForm [type="submit"]').click();

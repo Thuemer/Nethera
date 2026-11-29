@@ -1,5 +1,53 @@
 # Frontend-Pruefprotokoll
 
+## Lokale Konsistenzpruefung 29.11.2026
+
+Branch `fix/frontend-consistency`, separater Worktree `/private/tmp/nethera-frontend-consistency`, saubere Basis `796f5e2`. `git fetch origin --prune --tags` vor Beginn erfolgreich; `origin/main=1f48193` ist bereits enthalten. Die lokale Abnahme erfolgte vor Commit, Push und Rollout. Der bestehende Release-Worktree wurde nicht veraendert. Anschliessend wurde der reine Frontend-Release ausdruecklich freigegeben.
+
+### Umfang
+
+- Topologie: ausschliesslich neue Auswahl `Alle Geraete / Nur online` mit ausgewaehltem Zustand und den bestehenden Modell-Zahlen. Mehrfaches Anklicken invertiert die Auswahl nicht; bei Ladefehlern sind beide Optionen gesperrt und alte Zaehler entfernt. Nach Nutzerklarstellung wurden die zusaetzlichen Aenderungen an den anderen Toolbar-Buttons entfernt. Graph, Farben, Anordnung, Klassisch/Baum, Rendering und Gruppenfilter sind unveraendert.
+- Schutz: dieselbe explizite Anzeigeauswahl ueber `NetheraSelect.setOnlineOnly`. Keine Aenderung an Speichern, API-Payloads, Routerbestaetigungen oder Freigabepruefungen.
+- Gemeinsame Formularstile: native Select-Indikatoren, nicht schrumpfende Checkboxen, dezente Hilfstexte, Links und Badges.
+- Konfiguration: gleich breite Spalten, zweispaltige kompakte Routerinformationen auf Mobilgeraeten, kurze Nebenaktionen und klar eingerahmte Bestaetigung. `configuration.js` unveraendert.
+
+### Nachweise
+
+| Pruefung | Ergebnis |
+| --- | --- |
+| Node-Tests fuer App, Website und Release-Generator | 127 erfolgreich |
+| `tests/browser-smoke.cjs` | 83 Szenarien vor und nach den Anpassungen erfolgreich |
+| `tests/presentation-polish-browser.cjs` | 42 Szenarien erfolgreich; alle sechs Schutz-Tabs, Entwuerfe, Tastatur, Account und Navigation |
+| `tests/priority-time-browser.cjs` | Prioritaet/Bandbreite, DNS-/Werbeschutz-Schreibpfade und Router-ACKs erfolgreich |
+| `tests/time-control-browser.cjs` | Speichern, Readback, Pausieren, Loeschen und stabile Formularauswahl erfolgreich |
+| `tests/router-settings-browser.cjs` | Konfiguration, Dirty-State, gezielte Aenderungen, Bestaetigung, Fehler, Offline/Demo und vier Breiten erfolgreich |
+| `tests/device-management-browser.cjs` | Nicos Umbenennen, Standardname, Fehlerentwurf und bestaetigte Entfernung erfolgreich |
+| `tests/topology-browser.cjs` | Beide Layouts, neue Auswahl, Fehler/Wiederherstellung, Suche, Zoom/Reset, Vollbild und vier Breiten erfolgreich; nach Scope-Korrektur erneut ausgefuehrt |
+| `tests/presentation-browser.cjs` | Demo/Live-Trennung, zwei Geraete mit genau einem Online-Geraet, Zaehler, Tastaturauswahl und unveraenderte Verbindungsdaten erfolgreich |
+| `npm run build -- --outDir /private/tmp/nethera-consistency-build` | Erfolgreich; vorhandene Vite-Hinweise zu klassischen Script-Tags bleiben bestehen. Kein produktives Image gebaut |
+| `git diff --check` | Erfolgreich |
+| Scope-Pruefung | Keine Aenderungen an Website, API, Account/Login, Backend, Router, Deployment oder Topologie-Modell/Renderern |
+
+Browser: vorhandenes Chromium 1228, gesteuert ueber die passende lokale Test-Laufzeit mit explizitem Executable-Pfad. Das per Lockfile installierte Playwright erwartet eine andere Browserrevision; deshalb wurde nur fuer diese Ausfuehrung `/private/tmp/nethera-browser-runtime.cjs` vorgeschaltet, ohne Paket-/Lockfile-Aenderungen. Screenshots fuer Desktop/Mobil sowie alle Schutz-Tabs wurden angesehen. Breiten: 320, 390, 768, 1440 px. Bilder: `/private/tmp/nethera-consistency-all`, `/private/tmp/nethera-consistency-after`, `/private/tmp/nethera-consistency-settings-final`, `/private/tmp/nethera-consistency-topology-final`.
+
+Alle schreibenden Feature-Tests fangen ihre API-Anfragen im Browser ab. Keine Routerregel wurde dadurch geaendert. Die Tests belegen die UI-Vertraege der fuenf Features, nicht eine neue physische Routerabnahme. Echtkonto-Login, Safari-/Firefox-Volltests und OpenSpec-CLI-Validierung wurden nicht durchgefuehrt; die OpenSpec CLI ist nicht installiert.
+
+### Vorschau und spaeterer Release
+
+`node Applikation/tests/local-preview.cjs` startet die Vorschau nur auf `127.0.0.1:5541` (Port ueber `PORT` anpassbar). App: <http://127.0.0.1:5541/index.html?entry=website>; unveraenderte Website: <http://127.0.0.1:5541/>. Die App zeigt vorhandene Beispieldaten und ein synthetisches Demo-Konto. Kein echter Keycloak, keine echten Tokens, kein Proxy. Non-GET/HEAD-Aufrufe werden mit 405 abgelehnt; CSP beschraenkt Verbindungen und Formulare auf den lokalen Ursprung. Schreibsperre am lokalen `/api/router-settings` geprueft. Schutz-Entwuerfe bleiben im Tab, Internetzeiten und Routerkonfiguration bleiben in der Demo schreibgeschuetzt.
+
+Der Vorschau-Server ist eine Testdatei und liegt ausserhalb der produktiven Docker-COPY-Muster. Der nach Abnahme freigegebene kompatible Release nimmt auch die neuen gemeinsamen Styles `nethera-theme.css` und `topologie.css` auf. HTML, UI-JS und Styles werden gemeinsam ausgeliefert; der lokale Vorschau-Server gehoert nicht zum Image.
+
+### Freigegebener Frontend-Release
+
+Erneuter Team-Abgleich ohne neue Commits; LeoCloud-/GHCR-Anleitungen aktuell, alle vier Zugangspruefungen erfolgreich. Nur Frontend freigegeben, keine Datenbankmigration, kein Backend-/Keycloak-/Routerupdate. Rollback-Digest und lesende Vorherwerte unter `~/NetheraBackups/20261129-frontend-consistency/` gesichert. Secret-Inhalte werden nicht gelesen; nur UID/Ressourcenversion fuer den Vergleich.
+
+128 Node-Tests im Quellstand bestanden. Zusaetzlicher Release-Test rekonstruiert den laufenden Quellstand `164201c` und erlaubt genau neun ueberarbeitete Frontend-Dateien; alle anderen Produktionsdateien einschliesslich Website, Login und des gesamten generierten Backends sind bytegleich. Im kompatiblen Release bestehen alle 121 anwendbaren Tests. Der erste ungefilterte Lauf enthaelt auch fuenf `account-router.test.cjs`-Faelle zur absichtlich nicht ausgerollten Ownership-Anmeldung; diese schlagen dort erwartungsgemaess fehl und sind nur im Quellstand anwendbar. Kein Produktivcode wurde an diese Tests angepasst.
+
+Fertiges Image, Browservertraege und Cloud-Nachhervergleich werden vor Abschluss separat geprueft und hier ergaenzt. Die bereits laufenden Cache-Header fuer HTML/CSS/JS bleiben `no-cache, must-revalidate`; keine neue Cache- oder Authentifizierungslogik.
+
+Die folgenden Abschnitte dokumentieren ausschliesslich den historischen Stand vom 19.11.2026.
+
 Datum: 19.11.2026. Branch: `fix/frontend-presentation-polish`, urspruengliche Basis: `94b7009`.
 Status: lokal umgesetzt und angesehen, anschliessend zusammen mit der beauftragten Topologie-Integration aus `8382f01` als reines Frontend ausgerollt. Details: `deploy/leocloud/README.md`, Image `20261119-105348`. Die folgenden Abschnitte halten den jeweiligen Zwischenstand fest; die manuelle Echtkonto-Pruefung bleibt offen.
 

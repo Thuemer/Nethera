@@ -64,6 +64,9 @@
       resizeObserver?.disconnect(); resizeObserver = null;
       model = null; fullModel = null;
       $('online-filter').disabled = true;
+      $('all-devices-filter').disabled = true;
+      $('online-count').textContent = '';
+      $('all-devices-count').textContent = '';
       graph?.destroy(); graph = null;
       $('graph-caption').hidden = true;
       $('device-details').innerHTML = '';
@@ -84,8 +87,11 @@
     if (!model.groups.some(group => group.id === groupFilter)) groupFilter = '';
     if (!model.devices.some(device => device.id === selectedId)) selectedId = '';
     $('online-filter').disabled = false;
+    $('all-devices-filter').disabled = false;
     $('online-filter').setAttribute('aria-pressed', String(onlyOnline));
+    $('all-devices-filter').setAttribute('aria-pressed', String(!onlyOnline));
     $('online-count').textContent = online;
+    $('all-devices-count').textContent = fullModel.devices.length;
     $('network-summary').textContent = `${fullModel.devices.length} Geräte · ${online} online · ${model.hasLocalDraft ? 'Lokale Gruppenvorschau' : model.rulesKnown ? `${model.groups.length} Gruppen` : 'Gruppenzuordnung unvollständig'} · ${model.router.name}`;
     renderLegend(); filterGraph();
     if (selectedId) selectDevice(selectedId);
@@ -244,7 +250,8 @@
   }
 
   $('reload-network').addEventListener('click', load);
-  $('online-filter').addEventListener('click', () => { onlyOnline = !onlyOnline; applyOnlineFilter(); });
+  $('online-filter').addEventListener('click', () => { onlyOnline = true; applyOnlineFilter(); });
+  $('all-devices-filter').addEventListener('click', () => { onlyOnline = false; applyOnlineFilter(); });
   $('open-device-search').addEventListener('click', () => setSearch($('device-search-panel').hidden));
   $('close-device-search').addEventListener('click', () => { setSearch(false); $('open-device-search').focus(); });
   $('close-device-details').addEventListener('click', () => { clearSelection(); $('open-device-search').focus(); });

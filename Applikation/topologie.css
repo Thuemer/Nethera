@@ -18,6 +18,10 @@ h1 { font-size: 28px; line-height: 1.15; font-weight: 600; margin: 4px 0 6px; }
 .view-modes { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; padding: 3px; background: rgba(0,24,24,.35); }
 .view-modes button { border: 0; background: transparent; padding: 7px 12px; border-radius: 7px; color: var(--text-soft); }
 .view-modes button[aria-pressed='true'] { background: rgba(99,229,197,.12); color: var(--accent); }
+.device-visibility { border-radius: 8px; }
+.device-visibility button { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; border-radius: 5px; gap: 8px; white-space: nowrap; }
+.device-visibility button[aria-pressed='true'] { background: var(--accent-2); color: var(--text-main); box-shadow: inset 0 -2px var(--accent); }
+.device-visibility .legend-count { min-width: 1.5ch; color: inherit; opacity: .7; }
 .icon-button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex: none; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: rgba(0,24,24,.35); color: var(--text-soft); }
 .icon-button:hover, .icon-button[aria-expanded='true'] { color: var(--accent); border-color: rgba(99,229,197,.35); }
 .icon-button svg, .search-field svg { width: 18px; height: 18px; flex: none; }
@@ -132,6 +136,7 @@ h1 { font-size: 28px; line-height: 1.15; font-weight: 600; margin: 4px 0 6px; }
   .topology-workspace { padding: 16px 12px 12px; }
   .topology-tools { gap: 8px; }
   .view-modes button { padding: 7px 10px; }
+  .device-visibility button { padding: 7px 8px; font-size: 12px; gap: 6px; }
   .legend-bar { top: 54px; max-width: calc(100% - 28px); }
   .device-bar { font-size: 11px; }
   .network-inspector, .search-panel { top: auto; bottom: 60px; left: 12px; right: 12px; width: auto; max-height: min(380px, calc(100% - 130px)); }

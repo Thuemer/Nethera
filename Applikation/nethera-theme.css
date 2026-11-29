@@ -131,6 +131,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 button:disabled { cursor: not-allowed; opacity: .5; }
 
+/* Visible selection and stable control sizes without changing form behavior. */
+.device-visibility { display: inline-flex; justify-self: start; max-width: 100%; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: rgba(var(--bg-main-rgb), .65); }
+.device-visibility button { min-height: 36px; padding: 7px 14px; border: 0; border-radius: 5px; background: transparent; color: var(--text-soft); font: inherit; font-size: 14px; cursor: pointer; }
+.device-visibility button[aria-pressed="true"] { background: var(--accent-2); color: var(--text-main); box-shadow: inset 0 -2px var(--accent); }
+.device-visibility button:hover:not([aria-pressed="true"]) { background: rgba(var(--text-rgb), .05); color: var(--text-main); }
+.field select { appearance: auto; -webkit-appearance: auto; padding-right: 12px; }
+.field small, .config-row small, .security-toggle small { font-weight: 400; }
+.config-row > span, .security-toggle > span { min-width: 0; }
+.config-row input[type="checkbox"], .security-toggle input[type="checkbox"] { flex: 0 0 20px; width: 20px; height: 20px; margin: 2px; }
+.page a:not([class]) { color: var(--accent); text-underline-offset: 3px; }
+.page :is(.config-row, .security-toggle):last-child { border-bottom: 0; }
+.badge { font-weight: 600; }
+
 @media (max-width: 560px) {
     .security-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .security-tabs button { min-height: 52px; font-size: 12px; padding: 8px 4px; }

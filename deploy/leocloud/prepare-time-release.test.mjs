@@ -30,6 +30,10 @@ test('combined release preserves verified login and DNS/time baseline while addi
       allowed.add(path);
       assert.equal(text(combined,path),text(repo,path),path);
     }
+    for (const path of ['Applikation/nethera-theme.css', 'Applikation/topologie.css', 'Applikation/tests/topology-browser.cjs']) {
+      allowed.add(path);
+      assert.equal(text(combined,path),text(repo,path),path);
+    }
     for(const file of files(join(baseline,'Applikation'))){
       const relative=file.slice(baseline.length+1);
       if(!allowed.has(relative)) assert.deepEqual(readFileSync(join(combined,relative)),readFileSync(file),relative);
@@ -71,4 +75,26 @@ test('combined release preserves verified login and DNS/time baseline while addi
     }
     assert.deepEqual(manifest.adapters,['time-schedules-cloud.patch','priority-cloud.patch','router-settings-shared-router']);
   } finally {rmSync(temp,{recursive:true,force:true});}
+});
+
+test('consistency release changes only reviewed frontend files from the running cloud baseline', () => {
+  const temp = mkdtempSync(join(tmpdir(), 'nethera-consistency-release-'));
+  try {
+    const baseline = join(temp, 'baseline'), combined = join(temp, 'combined');
+    const old = git('show', '164201c:deploy/leocloud/prepare-time-release.mjs').toString()
+      .replace("const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');", `const repo = ${JSON.stringify(repo)};`);
+    execFileSync('node', ['--input-type=module', '-e', `process.argv=['node','baseline',${JSON.stringify(baseline)},'164201c'];\n${old}`], {cwd:repo});
+    execFileSync('node', ['deploy/leocloud/prepare-time-release.mjs', combined, 'WORKTREE'], {cwd:repo});
+    const reviewed = new Set(['configuration.css', 'configuration.html', 'nethera-select.css',
+      'nethera-theme.css', 'security.html', 'security.js', 'topologie.css', 'topologie_custom.html', 'topologie_custom.js']
+      .map(file => `Applikation/${file}`));
+    const files = root => readdirSync(root, {recursive:true, withFileTypes:true})
+      .filter(e => e.isFile()).map(e => join(e.parentPath || e.path, e.name).slice(root.length + 1))
+      .filter(file => !file.startsWith('Applikation/tests/') && file !== 'release-source.json').sort();
+    assert.deepEqual(files(combined), files(baseline), 'No unexpected production files');
+    for (const file of files(baseline)) {
+      if (reviewed.has(file)) assert.equal(text(combined, file), text(repo, file), file);
+      else assert.deepEqual(readFileSync(join(combined, file)), readFileSync(join(baseline, file)), file);
+    }
+  } finally { rmSync(temp, {recursive:true, force:true}); }
 });

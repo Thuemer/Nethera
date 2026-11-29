@@ -1075,7 +1075,8 @@ function setupEvents() {
   }));
   document.querySelector('app-hero')?.addEventListener('hero-click', async () => { await loadSecurityState(true); await loadAdProtection(); });
   document.getElementById('discardDraft')?.addEventListener('click', () => discardDraft().catch(error => setStatus(error.message, 'error')));
-  document.getElementById('onlineDeviceFilter')?.addEventListener('click', () => NetheraSelect.setOnlineOnly(!NetheraSelect.onlineOnly));
+  document.getElementById('onlineDeviceFilter')?.addEventListener('click', () => NetheraSelect.setOnlineOnly(true));
+  document.getElementById('allDeviceFilter')?.addEventListener('click', () => NetheraSelect.setOnlineOnly(false));
   document.getElementById('refreshRouterControl')?.addEventListener('click', loadRouterControlStatus);
   document.getElementById('installAdblock')?.addEventListener('click', requestAdblockInstallation);
   const forms = { groupForm: addGroup, groupBlocklistForm: saveGroupBlocklist, manualDomainForm: addManualDomain,
@@ -1213,6 +1214,7 @@ function selectableDevices() {
 }
 document.addEventListener('nethera-device-filter', () => {
   document.getElementById('onlineDeviceFilter')?.setAttribute('aria-pressed', String(NetheraSelect.onlineOnly));
+  document.getElementById('allDeviceFilter')?.setAttribute('aria-pressed', String(!NetheraSelect.onlineOnly));
   renderGroupDevices();
   renderPriorityList();
 });

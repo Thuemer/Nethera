@@ -8,6 +8,7 @@
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #configForm .field { margin-bottom: 18px; }
 #configForm .field small { font-weight: 400; line-height: 1.6; }
+#configForm .two-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 #configForm .field-error { color: #ffb4ab; }
 #configForm .field-error:empty { display: none; }
 #configForm [aria-invalid="true"] { border-color: #ffb4ab; }
@@ -16,12 +17,17 @@
 #configForm select { font-size: 16px; }
 #configForm :is(input, select, button, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 #retryConfig[hidden] { display: none; }
-@media (max-width: 560px) { .config-actions button { width: 100%; } }
+#retryConfig { justify-self: start; }
+@media (max-width: 800px) { #configForm .two-grid { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .config-actions button, #confirmation button { width: 100%; } }
 
 .router-details { margin: 24px 0; }
 .router-details h2 { font-size: 18px; }
 #routerDetails { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; }
-#routerDetails > div { min-width: 0; }
+#routerDetails > div { min-width: 0; padding: 12px 0; border-bottom: 1px solid var(--line); }
 #routerDetails dt { color: var(--text-soft); font-size: 13px; }
-#routerDetails dd { margin: 4px 0 0; overflow-wrap: anywhere; }
-#useNetheraName { margin-bottom: 18px; }
+#routerDetails dd { margin: 4px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@media (max-width: 700px) { #routerDetails { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; } }
+#useNetheraName { margin-bottom: 18px; justify-self: start; }
+#confirmation { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 20px; border: 1px solid var(--warn); border-left-width: 3px; border-radius: 8px; background: rgba(var(--text-rgb), .025); }
+#confirmationText { flex-basis: 100%; margin: 0 0 4px; line-height: 1.6; }

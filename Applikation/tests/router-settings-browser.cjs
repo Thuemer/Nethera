@@ -33,7 +33,7 @@ const root = process.env.NETHERA_TEST_ROOT || path.resolve(__dirname, '..');
     return route.fulfill({ status: 404, json: {} });
    }
    if (url.pathname === '/config.js') return route.fulfill({ contentType: 'text/javascript', body: "window.NETHERA_CONFIG={API_BASE_URL:'http://nethera.test',ROUTERS_PATH:'/api/routers/list'};" });
-   const file = path.join(root, decodeURIComponent(url.pathname));
+   const file = url.pathname.startsWith('/website/') ? path.join(root, '../Website', decodeURIComponent(url.pathname.slice('/website/'.length))) : path.join(root, decodeURIComponent(url.pathname));
    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return route.fulfill({ status: 404, body: '' });
    return route.fulfill({ body: fs.readFileSync(file), contentType: ({ '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' })[path.extname(file)] || 'application/octet-stream' });
   });
@@ -48,11 +48,34 @@ const root = process.env.NETHERA_TEST_ROOT || path.resolve(__dirname, '..');
   assert.equal(await page.locator('#gatewayIp').inputValue(), '');
   assert.equal(await page.locator('#saveConfig').isEnabled(), false);
   assert.ok((await page.locator('#routerDetails').innerText()).includes('Cudy WR3000S'));
+  async function checkLayout(name) {
+   const clipped = await page.locator('button:visible, input:visible, select:visible').evaluateAll(elements => elements.filter(element => {
+    const rect = element.getBoundingClientRect();
+    return rect.left < -1 || rect.right > innerWidth + 1 || element.scrollWidth > element.clientWidth + 2;
+   }).map(element => element.id || element.textContent));
+   assert.deepEqual(clipped, [], name);
+   if (process.env.NETHERA_SCREENSHOTS) {
+    fs.mkdirSync(process.env.NETHERA_SCREENSHOTS, {recursive:true});
+    await page.screenshot({path:path.join(process.env.NETHERA_SCREENSHOTS, `${name}.png`), fullPage:true});
+   }
+  }
+  for (const width of [1440, 768, 390, 320]) {
+   await page.setViewportSize({width, height:1000});
+   await checkLayout(`settings-live-${width}`);
+   assert.equal(await page.locator('#securityMode').evaluate(element => getComputedStyle(element).appearance), 'auto');
+   assert.equal(await page.locator('#guestNetwork').evaluate(element => Math.round(element.getBoundingClientRect().width)), 20);
+  }
+  await page.setViewportSize({width:1440, height:1000});
   await page.locator('#useNetheraName').click(); assert.equal(await page.locator('#routerName').inputValue(), 'Nethera'); assert.equal(writes.length, 0); await page.locator('#discardChanges').click();
   await page.locator('#routerName').fill('Changed'); await page.locator('#discardChanges').click();
   assert.equal(await page.locator('#routerName').inputValue(), 'OpenWrt'); assert.equal(writes.length, 0);
   await page.locator('#guestNetwork').check(); await page.locator('#guestSsid').fill('Guests'); await page.locator('#guestPassword').fill('guest-testing-123');
   await page.locator('#saveConfig').click(); await page.locator('#confirmation').waitFor({ state: 'visible' });
+  for (const width of [1440, 390, 320]) {
+   await page.setViewportSize({width, height:1000});
+   await checkLayout(`settings-confirmation-${width}`);
+  }
+  await page.setViewportSize({width:1440, height:1000});
   await page.evaluate(() => updateChangeState());
   assert.equal(await page.locator('#saveConfig').isDisabled(), true);
   assert.equal(await page.locator('#confirmConfig').isEnabled(), true);

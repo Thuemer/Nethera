@@ -55,6 +55,7 @@ files.push(...['nethera-time.js','overview.js','overview.html','devices.html','n
   'tests/rules.test.cjs', 'tests/presentation-browser.cjs', 'tests/time-control-browser.cjs', 'tests/priority-time-browser.cjs'].map(path => `Applikation/${path}`));
 files.push(...['dashboard-display', 'data-source', 'network-status', 'router-control']
   .map(name => `Applikation/tests/${name}.test.cjs`));
+files.push('Applikation/nethera-theme.css', 'Applikation/topologie.css', 'Applikation/tests/topology-browser.cjs');
 for (const path of files) put(path, current(path));
 
 // Keep the running account.js byte-for-byte, including the demo logout cleanup.

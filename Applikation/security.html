@@ -50,7 +50,10 @@
     </details>
     </div>
 
-    <button id="onlineDeviceFilter" class="small-btn ghost" type="button" aria-pressed="false">Nur aktuell verbundene Geräte</button>
+    <div class="device-visibility" role="group" aria-label="Angezeigte Geräte">
+      <button id="allDeviceFilter" type="button" aria-pressed="true">Alle Geräte</button>
+      <button id="onlineDeviceFilter" type="button" aria-pressed="false">Nur online</button>
+    </div>
 
     <section class="tab-panel active" id="tab-groups">
       <div class="group-subtabs" role="group" aria-label="Geräte oder Gruppen"><button class="active" type="button" data-group-view="devices" aria-pressed="true">Geräte</button><button type="button" data-group-view="management" aria-pressed="false">Gruppen verwalten</button></div>

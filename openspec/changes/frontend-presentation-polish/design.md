@@ -29,3 +29,11 @@ Non-goals: redesigning topology or the public website, changing brand colors, ad
 Run existing JavaScript tests, browser smoke tests and focused presentation polish checks. Inspect screenshots for every non-topology application page and all protection tabs. Record commands, results and remaining manual checks in `verification.md`.
 
 OpenSpec CLI is unavailable on this machine. Artifacts follow the repository's spec-driven format; CLI validation remains a separate check.
+
+## Local consistency follow-up: 29 November 2026
+
+- Replace only the ambiguous availability toggle with two explicit choices. Selecting an already selected choice must not invert it; `aria-pressed` identifies the choice, counts come from the same model, and errors disable both choices. Protection uses the existing `NetheraSelect.setOnlineOnly` API. Neither selector writes to the backend.
+- Do not restyle the other topology controls or graph. Earlier exploratory toolbar changes were removed after the user's clarification. New topology CSS is scoped to `.device-visibility` only; the rendering/model files are untouched.
+- Keep configuration IDs, validation, pending-confirmation state and payload generation unchanged. Equal columns collapse on small screens; checkboxes cannot shrink, native selects retain their indicator, and the existing confirmation section receives a visible border and wrapping actions.
+- `tests/local-preview.cjs` is a loopback-only, no-cache static preview with synthetic demo authentication. It never proxies requests and rejects non-GET/HEAD requests. Its CSP restricts connections and forms to the local origin. It is outside the production Docker COPY patterns; production auth/config files are untouched.
+- The compatibility release generator does not currently select `nethera-theme.css` and `topologie.css` from the current revision. A future authorized release must include them alongside the already selected `nethera-select.css` and matching HTML/JS. Do not alter deployment metadata or the cloud-compatible login during local review.

@@ -21,7 +21,10 @@
           <button type="button" data-view="groups" aria-pressed="true">Gruppen</button>
           <button type="button" data-view="connections" aria-pressed="false">Verbindungen</button>
         </div>
-        <button type="button" class="legend-item online-filter" id="online-filter" aria-pressed="false" disabled title="Nur Geräte zeigen, die gerade verbunden sind"><span class="online-dot" aria-hidden="true"></span>Nur online<span class="legend-count" id="online-count"></span></button>
+        <div class="view-modes device-visibility" role="group" aria-label="Angezeigte Geräte">
+          <button type="button" id="all-devices-filter" aria-pressed="true" disabled>Alle Geräte<span class="legend-count" id="all-devices-count" aria-hidden="true"></span></button>
+          <button type="button" id="online-filter" aria-pressed="false" disabled>Nur online<span class="legend-count" id="online-count" aria-hidden="true"></span></button>
+        </div>
         <button class="icon-button" id="open-device-search" type="button" aria-label="Gerät suchen" title="Gerät suchen" aria-expanded="false" aria-controls="device-search-panel"><i data-lucide="search"></i></button>
         <button class="icon-button" id="fullscreen-network" type="button" aria-label="Vollbild öffnen" title="Vollbild öffnen" aria-pressed="false"><i data-lucide="maximize"></i></button>
         <button class="icon-button" id="reload-network" aria-label="Netzwerk neu laden" title="Netzwerk neu laden"><i data-lucide="refresh-cw"></i></button>

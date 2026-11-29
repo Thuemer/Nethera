@@ -82,7 +82,12 @@ const shots = process.env.NETHERA_SCREENSHOTS || '/tmp/nethera-topology-layouts'
       await group.click();
       await frame.locator('#online-filter').click();
       assert.equal(await frame.locator('.topology-device.offline').count(), 0);
+      assert.equal(await frame.locator('#online-filter').getAttribute('aria-pressed'), 'true');
+      assert.equal(await frame.locator('#all-devices-filter').getAttribute('aria-pressed'), 'false');
       await frame.locator('#online-filter').click();
+      assert.equal(await frame.locator('#online-filter').getAttribute('aria-pressed'), 'true', 'selecting online twice does not toggle back');
+      await frame.locator('#all-devices-filter').click();
+      assert.equal(await frame.locator('#all-devices-filter').getAttribute('aria-pressed'), 'true');
       if (layout === 'klassisch') {
         const node = frame.locator('[data-device="device--1"]'), start = await node.boundingBox();
         await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
@@ -141,6 +146,10 @@ const shots = process.env.NETHERA_SCREENSHOTS || '/tmp/nethera-topology-layouts'
       unavailable = true;
       await frame.locator('#reload-network').click();
       await frame.waitForFunction(() => document.querySelector('#network-summary').textContent === 'Keine Netzwerkdaten');
+      assert.equal(await frame.locator('#online-filter').isEnabled(), false);
+      assert.equal(await frame.locator('#all-devices-filter').isEnabled(), false);
+      assert.equal(await frame.locator('#online-count').innerText(), '');
+      assert.equal(await frame.locator('#all-devices-count').innerText(), '');
       assert.equal(await frame.locator('.topology-device').count(), 0);
       assert.equal(await frame.locator('#device-details').innerText(), '');
       unavailable = false;

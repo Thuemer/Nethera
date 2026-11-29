@@ -1,5 +1,20 @@
 # Frontend-Prüfung für Best of Projects
 
+## Lokaler Polish vom 29. November 2026
+
+Branch `fix/frontend-consistency`, Basis `796f5e2`. Team-Stand vor Beginn abgerufen; `origin/main=1f48193` inklusive Nicos letzter Korrekturen ist enthalten. Keine neuen Commits zum Integrieren, kein Merge und keine fremden Änderungen überschrieben.
+
+[Aktuelle lokale Vorschau mit Beispieldaten](http://127.0.0.1:5541/index.html?entry=website). Die unveränderte öffentliche Website ist unter [lokaler Startseite](http://127.0.0.1:5541/) erreichbar. Start im neuen Worktree: `node Applikation/tests/local-preview.cjs`; alternativ mit `PORT` einen freien Port wählen. Der Server bindet nur an `127.0.0.1`, simuliert ausschließlich das Beispielkonto und hat keinen Backend-Proxy. Schreibzugriffe werden mit 405 abgewiesen. Kein echter Login-/Routertest.
+
+- Topologie: Nur die ausdrücklich gewünschte Auswahl „Alle Geräte / Nur online“ ist neu. Graph, Farben, Klassisch/Baum, übrige Buttons und Datenmodell bleiben unverändert. Keine weitere Neugestaltung.
+- Schutz: derselbe eindeutige Gerätefilter; gespeicherte Regeln, Routerbestätigungen und Schreibabläufe unverändert.
+- Formulare: stabile Checkbox-Größen, erkennbare native Auswahlfelder, ruhigere Hilfstexte und einheitliche Link-/Badge-Darstellung.
+- Konfiguration: gleich breite Formularspalten, besser getrennte Informationszeilen, kompakte Nebenaktionen und klar abgesetzte Bestätigung. Kein Eingriff in Validierung, Bestätigungsfrist oder Routerbefehle.
+
+Umfang und Ergebnisse stehen im [aktuellen Prüfprotokoll](../openspec/changes/frontend-presentation-polish/verification.md#lokale-konsistenzpruefung-29112026). Nach lokaler Abnahme ist ausschließlich der Frontend-Rollout freigegeben. Der kompatible Release erhält auch die beiden geänderten gemeinsamen Styles; Anmeldung, Website und Funktionsdateien bleiben auf dem bisherigen Cloud-Stand. Abschließende Image- und Rollout-Nachweise folgen im [Deployment-Protokoll](../deploy/leocloud/README.md). Die folgenden Abschnitte sind historische Prüfstände und alte Vorschau-Adressen.
+
+## Historischer Stand: 19. November
+
 Stand: 19. November 2026. Nach dem ersten Rollout wurde eine genauere Übernahme von Manus Mockup angefragt. Diese neue C2-Ring-/F-Baum-Überarbeitung wurde in der gefüllten lokalen Vorschau geprüft und für einen reinen Frontend-Rollout freigegeben. [Lokale Vorschau öffnen](http://127.0.0.1:5501/index.html?entry=website&demo=1), dann Topologie wählen. Der [direkte Mockup-Vergleich und Testumfang](../openspec/changes/topology-visual-refresh/verification.md#current-local-revision-actual-mockup-design) dokumentiert Originalbild, Geometrie, Flächen, Geräte-Leiste und Detailansichten. Backend, Konten und Daten bleiben unverändert.
 
 Der freigegebene Mockup-Stand aus `6444fed` läuft jetzt auf LeoCloud. Image und Rollback stehen im [Deployment-Protokoll](../deploy/leocloud/README.md#mockup-getreue-topologie-vom-19112026). Alle 82 Datei-Hashes und die unveränderten geschützten Ressourcen wurden geprüft; die Topologie-Browsertests bestehen auch an den Cloud-Dateien mit abgefangenen API-Testdaten. Eine erneute Passwort-Anmeldung und manuelle Sichtprüfung mit echtem Routerkonto bleiben offen. Die folgenden Abschnitte halten den bisherigen Verlauf fest.
@@ -8,7 +23,7 @@ Der freigegebene Mockup-Stand aus `6444fed` läuft jetzt auf LeoCloud. Image und
 
 Manuels neuer Push `0d08547` enthielt Plan und Mockup, noch keine fertige App-Seite. Auf ausdruecklichen Wunsch wurde sein `Klassisch / Baum`-Plan anschliessend auf demselben Branch umgesetzt. Beide Ansichten nutzen unveraenderte Routerdaten und lokale Entwuerfe. 122 Unit-Tests, 83 allgemeine Browser-Szenarien, 42 Polish-Szenarien, Praesentationsregression und die neue Topologie-Suite bestanden. Details und der noch offene manuelle Echtkonto-Check stehen im [Topologie-Pruefprotokoll](../openspec/changes/topology-visual-refresh/verification.md). Die folgenden Aussagen zum unveraenderten Topologie-Design beschreiben den zuvor abgeschlossenen Polish, nicht diese anschliessend angefragte Integration.
 
-## Aktuelle lokale Vorschau
+## Historische lokale Vorschau vom 19. November
 
 [Gefüllte lokale Demovorschau ohne Anmeldung öffnen](http://127.0.0.1:5501/index.html?entry=website&demo=1). Sie verwendet dieselben Frontend-Dateien und vorhandenen Beispieldaten, aber einen getrennten Server ausschließlich auf `127.0.0.1:5501`. Das Beispielkonto ist keine echte Keycloak-Anmeldung. Alle API-Schreibzugriffe werden abgelehnt; es gibt weder einen Backend-Proxy noch Zugriff auf echte Konten oder Router. Dashboard, Topologie, Schutz und Internetzeiten wurden mit gefüllten Ansichten geprüft. Die Accountansicht zeigt ausdrücklich ein schreibgeschütztes Beispielkonto.
 
