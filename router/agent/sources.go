@@ -29,7 +29,7 @@ type Sources struct {
 	TimeControlFile string // last desired time state, on flash
 	TimeUsageFile   string // used minutes per MAC, on flash
 
-	// ResolveDNS is used only for the dedicated Private Relay endpoint sets.
+	// ResolveDNS seeds dedicated relay endpoints and explicit website address sets.
 	ResolveDNS func(context.Context, string) ([]net.IP, error)
 
 	// Run executes a command and returns its standard output

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"net"
 	"os"
 	"os/exec"
@@ -21,6 +22,15 @@ func TestDNSGuardExportFixtures(t *testing.T) {
 	}
 	network := dnsControl{Network: []string{"blocked.example"}}
 	device := dnsControl{Devices: map[string][]string{"02:00:00:00:00:01": {"blocked.example"}}}
+	names := map[string]map[int]string{}
+	for mode, c := range map[string]dnsControl{"network": network, "device": device} {
+		target := guardWebTargets(c)[0]
+		names[mode] = map[int]string{4: target.set(4), 6: target.set(6)}
+	}
+	encoded, _ := json.Marshal(names)
+	if err := os.WriteFile(filepath.Join(dir, "web-sets.json"), encoded, 0600); err != nil {
+		t.Fatal(err)
+	}
 	for name, data := range map[string]string{"network.nft": guardNFTConfig(network, "br-lan"), "device.nft": guardNFTConfig(device, "br-lan"), "dns.conf": guardDNSConfig(network) + dnsmasqConfig(network)} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(data), 0600); err != nil {
 			t.Fatal(err)
@@ -80,7 +90,7 @@ func TestDNSGuardRealResolverAllQueryTypes(t *testing.T) {
 		}
 		time.Sleep(25 * time.Millisecond)
 	}
-	for _, domain := range append(append([]string{}, guardCanaries...), "blocked.example", "sub.blocked.example") {
+	for _, domain := range append(append(append([]string{}, guardCanaries...), guardResolvers...), "blocked.example", "sub.blocked.example") {
 		for _, typ := range []dnsmessage.Type{dnsmessage.TypeA, dnsmessage.TypeAAAA, dnsmessage.Type(65)} {
 			answer, err := query(domain, typ)
 			if err != nil {

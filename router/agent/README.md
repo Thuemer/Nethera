@@ -120,7 +120,16 @@ While any filter is active, the shared resolver returns negative responses for
 Apple's `mask.icloud.com` / `mask-h2.icloud.com` and Mozilla's
 `use-application-dns.net`. This makes Private Relay unavailable **network-wide**;
 website restrictions themselves still follow their selected group/device scope.
-The observed Apple CNAME target is also negated. Dedicated relay addresses are
+The observed Apple CNAME target and Apple's documented DoH hostname are also negated.
+Safari private browsing additionally uses Oblivious DoH by default, independently
+of iCloud+. [WebKit describes this behavior](https://webkit.org/blog/15697/private-browsing-2-0/).
+Explicit website domains and their www hostnames are proactively resolved by the
+router into separate network/per-MAC IPv4/IPv6 sets. These reject direct cached
+or externally resolved connections without depending on client DNS. Domain-list
+changes clear the previous address history; unchanged domains retain rotating
+addresses for their remaining timeout. Shared server/CDN IPs can affect other
+websites, as the dashboard explains. Unknown subdomain or alternate CDN addresses
+are not exhaustively discoverable from a parent-domain lookup. Dedicated relay addresses are
 resolved by the router and rejected only for protected clients, including cached
 addresses; their own runtime nft sets refresh without reloading other sets.
 
@@ -139,7 +148,7 @@ features. Build from `router/agent`:
 
 ```sh
 CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath \
-  -ldflags '-s -w -X main.version=dns-guard-20261129-v3' -o nethera-dns-guard .
+  -ldflags '-s -w -X main.version=dns-guard-20261129-v4' -o nethera-dns-guard .
 ```
 
 Deliver the binary, `router/install-dns-guard.sh` and

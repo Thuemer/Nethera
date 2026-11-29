@@ -31,7 +31,7 @@ func lookupGuardRelay(ctx context.Context, host string) ([]net.IP, error) {
 		}
 		last = err
 	}
-	return nil, fmt.Errorf("resolve Private Relay endpoint: %v", last)
+	return nil, fmt.Errorf("resolve DNS endpoint %s: %w", host, last)
 }
 
 // Caller holds dnsGuardMu. Changes only our own endpoint sets, preserving every
@@ -84,47 +84,9 @@ func refreshGuardRelays(src Sources, force bool) error {
 	if count == 0 || count > 256 {
 		return fmt.Errorf("unexpected Private Relay address count %d", count)
 	}
-	// Retain previously resolved destinations until their original timeout: a
-	// client's cached relay address must not become usable when DNS rotates.
 	for _, family := range []int{4, 6} {
-		raw, e := src.Run("nft", "-j", "list", "set", "inet", "fw4", fmt.Sprintf("nethera_dns_relay%d", family))
-		if e != nil {
-			return fmt.Errorf("read relay history: %w", e)
-		}
-		var previous struct {
-			Nftables []struct {
-				Set struct {
-					Elem []struct {
-						Elem struct {
-							Val     string `json:"val"`
-							Expires int    `json:"expires"`
-						} `json:"elem"`
-					} `json:"elem"`
-				} `json:"set"`
-			} `json:"nftables"`
-		}
-		if json.Unmarshal(raw, &previous) == nil {
-			for _, item := range previous.Nftables {
-				for _, entry := range item.Set.Elem {
-					ip := net.ParseIP(entry.Elem.Val)
-					ttl := entry.Elem.Expires
-					if ip == nil || !ip.IsGlobalUnicast() || ip.IsPrivate() || ttl <= 0 {
-						continue
-					}
-					if (ip.To4() != nil) != (family == 4) {
-						continue
-					}
-					if ttl > 600 {
-						ttl = 600
-					}
-					if _, renewed := sets[family][ip.String()]; !renewed {
-						sets[family][ip.String()] = ttl
-					}
-				}
-			}
-		}
-		if len(sets[family]) > 512 {
-			return fmt.Errorf("too many cached relay addresses")
+		if err := guardRetainSet(src, fmt.Sprintf("nethera_dns_relay%d", family), family, sets[family], 512); err != nil {
+			return err
 		}
 	}
 	var batch strings.Builder
@@ -158,6 +120,7 @@ func refreshGuardRelays(src Sources, force bool) error {
 		return fmt.Errorf("refresh Private Relay sets: %w", err)
 	}
 	guardRelayRefresh[src.NftDir] = src.Now()
+	guardRelayEpoch[src.NftDir]++
 	return nil
 }
 
@@ -175,6 +138,11 @@ func runGuardRelayRefresh(ctx context.Context, src Sources) {
 		if data, err := os.ReadFile(filepath.Join(src.NftDir, guardNFTFile)); err == nil && len(data) > 0 {
 			if err := refreshGuardRelays(src, false); err != nil {
 				log.Printf("DNS guard relay refresh: %v", err)
+			}
+			if c, ok := loadSavedControl(src.ControlFile); ok {
+				if err := refreshGuardWeb(src, c, false); err != nil {
+					log.Printf("DNS guard website refresh: %v", err)
+				}
 			}
 		}
 		dnsGuardMu.Unlock()

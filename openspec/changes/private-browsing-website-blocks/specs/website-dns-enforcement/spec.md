@@ -32,3 +32,18 @@ The router SHALL validate generated rules, report failures, preserve unrelated r
 #### Scenario: Invalid rules
 - **WHEN** syntax validation or reload fails
 - **THEN** the last valid includes are restored and the failure is reported rather than acknowledged as applied
+
+### Requirement: Proactive website address enforcement
+The router SHALL resolve saved network/device website domains and their www hostnames independently of client DNS and enforce IPv4/IPv6 destination restrictions for the selected scope. Removing or changing domains SHALL remove addresses belonging only to the previous list on the next reconciliation. The product SHALL disclose that shared server IPs can affect other websites.
+
+#### Scenario: Private Safari uses ODoH
+- **WHEN** a protected client learned the blocked website's resolved destination through private DNS or its cache
+- **THEN** a direct connection to that destination is rejected without requiring a client DNS query
+
+#### Scenario: Rule removal
+- **WHEN** a domain is removed from an active list
+- **THEN** addresses retained only for that removed domain are cleared during the next reconciliation
+
+#### Scenario: Unprotected client
+- **WHEN** only a child's device has a website address restriction
+- **THEN** another device can still connect to that same destination

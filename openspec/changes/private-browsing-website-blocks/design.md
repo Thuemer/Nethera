@@ -30,3 +30,11 @@ Back up owned/new files and original configuration hashes. Build and test the co
 ## Open Questions
 
 Physical Safari/iPhone private-window acceptance requires the user's new browsing sessions; tests cannot prove the exact device behavior without them.
+
+## Safari ODoH follow-up
+
+Physical acceptance failed on both devices: normal Safari blocked HTL but private Safari loaded a cache-busting URL. A bounded header-only capture confirmed a direct Mac TCP connection to the public HTL server despite router NXDOMAIN. WebKit documents default Oblivious DoH in private browsing independently of iCloud+.
+
+Proactively resolve saved network/device domains and their www hostnames through router-originated DNS and populate independent, scoped, expiring website IP sets. Refresh only owned sets; preserve address history through DNS rotation, bounded workers and deadlines. Rebuild target sets on scope or domain changes, retaining cached IPs only while that target's domain list is unchanged. Add Apple's documented DoH hostname and observed CNAME to the known resolver DNS list.
+
+IP enforcement follows the existing per-device firewall model: shared server/CDN addresses can affect other domains. The dashboard must disclose this trade-off. Unknown subdomain/CDN destinations, arbitrary full proxies and offloaded old flows remain outside a guarantee of this DNS/IP filter.

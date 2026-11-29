@@ -24,6 +24,8 @@ Match `GOARCH` to the Docker host. The network test creates uniquely named
 namespaces inside its disposable container and removes them in `finally`.
 Checks include per-MAC versus network scope, TCP/UDP DNS redirection, dedicated
 resolver blocking, IPv4/IPv6, allowed HTTPS, router-originated DNS, and removal.
+The 66 packet checks also reproduce external resolution followed by a direct
+cached website connection, and verify scoped destination rejection and removal.
 The real resolver test checks A, AAAA and HTTPS queries, including subdomains.
 These tests cannot certify an existing iPhone/Safari relay session: test fresh
 normal and private sessions on the physical devices after installation.

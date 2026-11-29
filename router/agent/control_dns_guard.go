@@ -25,7 +25,7 @@ const guardIPv4 = "1.1.1.1, 1.0.0.1, 8.8.8.8, 8.8.4.4, 9.9.9.9, 149.112.112.112"
 const guardIPv6 = "2606:4700:4700::1111, 2606:4700:4700::1001, 2001:4860:4860::8888, 2001:4860:4860::8844, 2620:fe::fe, 2620:fe::9"
 
 var guardCanaries = []string{"mask.icloud.com", "mask-h2.icloud.com", "use-application-dns.net", "mask.apple-dns.net"}
-var guardResolvers = []string{"dns.google", "cloudflare-dns.com", "mozilla.cloudflare-dns.com", "dns.quad9.net", "dns.nextdns.io", "dns.adguard-dns.com", "doh.opendns.com", "doh.cleanbrowsing.org"}
+var guardResolvers = []string{"dns.google", "cloudflare-dns.com", "mozilla.cloudflare-dns.com", "dns.quad9.net", "dns.nextdns.io", "dns.adguard-dns.com", "doh.opendns.com", "doh.cleanbrowsing.org", "doh.dns.apple.com", "doh-dns-apple-com.v.aaplimg.com"}
 
 func guardActive(c dnsControl) bool { return c.Adblock || len(c.Network) > 0 || len(c.Devices) > 0 }
 
@@ -73,6 +73,7 @@ func guardNFTConfig(c dnsControl, lan string) string {
 		fmt.Fprintf(&b, " %s ip6 daddr @nethera_dns_relay6 meta l4proto { tcp, udp } th dport 443 counter reject\n", scope)
 	}
 	b.WriteString("}\n")
+	appendGuardWebRules(&b, c, lan)
 	return b.String()
 }
 
@@ -141,7 +142,7 @@ func applyDNSGuard(src Sources, c dnsControl) (err error) {
 	dnsConfig, nftConfig := guardDNSConfig(c), guardNFTConfig(c, lan)
 	if string(dns.data) == dnsConfig && string(nft.data) == nftConfig {
 		if guardActive(c) {
-			return refreshGuardRelays(src, false)
+			return refreshGuardRuntime(src, c, false)
 		}
 		return nil
 	}
@@ -192,7 +193,7 @@ func applyDNSGuard(src Sources, c dnsControl) (err error) {
 		}
 	}
 	if guardActive(c) {
-		return refreshGuardRelays(src, nftChanged)
+		return refreshGuardRuntime(src, c, nftChanged)
 	}
 	return nil
 }

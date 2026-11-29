@@ -30,8 +30,8 @@ def addr(ns,dev,ip):run(ns,'ip','addr','add',ip,'dev',dev)
 
 # Byte-level query with UDP or TCP framing: NXDOMAIN is RCODE 3, public answer 0.
 query_code='''import socket,struct,sys
-host,proto=sys.argv[1:]; typ=1 if ':' not in host else 28
-q=struct.pack('!6H',31,0x100,1,0,0,0)+b''.join(bytes([len(x)])+x.encode() for x in 'mask.icloud.com'.split('.'))+b'\\0'+struct.pack('!HH',typ,1)
+host,proto=sys.argv[1:3]; domain=sys.argv[3] if len(sys.argv)>3 else 'mask.icloud.com'; typ=1 if ':' not in host else 28
+q=struct.pack('!6H',31,0x100,1,0,0,0)+b''.join(bytes([len(x)])+x.encode() for x in domain.split('.'))+b'\\0'+struct.pack('!HH',typ,1)
 s=socket.socket(socket.AF_INET6 if ':' in host else socket.AF_INET,socket.SOCK_DGRAM if proto=='udp' else socket.SOCK_STREAM);s.settimeout(2);s.connect((host,53))
 s.send(q if proto=='udp' else struct.pack('!H',len(q))+q)
 a=s.recv(4096)
@@ -68,21 +68,29 @@ try:
         run(ns,'ip','route','add','default','via','192.0.2.1');run(ns,'ip','-6','route','add','default','via','fd42::1')
     link('r','wan','s','eth0')
     addr('r','wan','10.55.0.1/24');addr('s','eth0','10.55.0.2/24');addr('r','wan','fd43::1/64');addr('s','eth0','fd43::2/64')
+    addr('s','lo','203.0.113.66/32');addr('s','lo','2001:db8::66/128')
     addr('s','lo','203.0.113.55/32');addr('s','lo','2001:db8::55/128')
     addr('s','lo','1.1.1.1/32');addr('s','lo','2606:4700:4700::1111/128')
     run('s','ip','route','add','default','via','10.55.0.1');run('s','ip','-6','route','add','default','via','fd43::1')
+    run('r','ip','route','add','203.0.113.66/32','via','10.55.0.2');run('r','ip','-6','route','add','2001:db8::66/128','via','fd43::2')
     run('r','ip','route','add','203.0.113.55/32','via','10.55.0.2');run('r','ip','-6','route','add','2001:db8::55/128','via','fd43::2')
     run('r','ip','route','add','1.1.1.1/32','via','10.55.0.2');run('r','ip','-6','route','add','2606:4700:4700::1111/128','via','fd43::2')
     run('r','sysctl','-qw','net.ipv4.ip_forward=1');run('r','sysctl','-qw','net.ipv6.conf.all.forwarding=1')
-    (root/'public.conf').write_text('address=/mask.icloud.com/203.0.113.8\naddress=/mask.icloud.com/2001:db8::8\n')
+    (root/'public.conf').write_text('address=/mask.icloud.com/203.0.113.8\naddress=/mask.icloud.com/2001:db8::8\naddress=/blocked.example/203.0.113.66\naddress=/blocked.example/2001:db8::66\n')
     for ns,config in (('r','dns.conf'),('s','public.conf')):
         spawn(ns,'dnsmasq','--no-daemon','--no-hosts','--no-resolv','--bind-interfaces','--conf-file='+str(root/config),'--pid-file=')
     spawn('s','python3','-c',server_code)
     time.sleep(2)
+    for host in ('1.1.1.1','2606:4700:4700::1111'):
+        expect('before-filter/external-DNS/'+host,run('c','python3','-c',query_code,host,'udp','blocked.example').strip(),'0')
+    for host in ('203.0.113.66','2001:db8::66'):
+        expect('before-filter/cached-site/'+host,run('c','python3','-c',connect_code,host,'443').strip(),'True')
+    web_sets=json.loads((root/'web-sets.json').read_text())
     for mode in ('device','network'):
         content='table inet fw4 {\n'+(root/(mode+'.nft')).read_text()+'\n}'
         run('r','nft','--check','-f','-',text=content);run('r','nft','-f','-',text=content)
         run('r','nft','-f','-',text='flush set inet fw4 nethera_dns_relay4\nadd element inet fw4 nethera_dns_relay4 { 203.0.113.55 timeout 10m }\nflush set inet fw4 nethera_dns_relay6\nadd element inet fw4 nethera_dns_relay6 { 2001:db8::55 timeout 10m }\n')
+        run('r','nft','-f','-',text=f"add element inet fw4 {web_sets[mode]['4']} {{ 203.0.113.66 timeout 600s }}\nadd element inet fw4 {web_sets[mode]['6']} {{ 2001:db8::66 timeout 600s }}\n")
         for ns in ('c','u'):
             protected=mode=='network' or ns=='c'
             for host in ('1.1.1.1','2606:4700:4700::1111'):
@@ -92,12 +100,16 @@ try:
                     expect(f'{mode}/{ns}/{host}/{port}',run(ns,'python3','-c',connect_code,host,str(port)).strip(),'False' if protected else 'True')
             for host in ('203.0.113.55','2001:db8::55'):
                 expect(f'{mode}/{ns}/{host}/cached-relay',run(ns,'python3','-c',connect_code,host,'443').strip(),'False' if protected else 'True')
+            for host in ('203.0.113.66','2001:db8::66'):
+                expect(f'{mode}/{ns}/{host}/cached-website-IP',run(ns,'python3','-c',connect_code,host,'443').strip(),'False' if protected else 'True')
             for host in ('10.55.0.2','fd43::2'):
                 expect(f'{mode}/{ns}/{host}/ordinary-HTTPS',run(ns,'python3','-c',connect_code,host,'443').strip(),'True')
         expect(mode+'/router-originated-DNS',run('r','python3','-c',query_code,'1.1.1.1','udp').strip(),'0')
         run('r','nft','delete','table','inet','fw4')
     for host in ('1.1.1.1','2606:4700:4700::1111'):
         expect('disabled/'+host,run('c','python3','-c',query_code,host,'udp').strip(),'0')
+    for host in ('203.0.113.66','2001:db8::66'):
+        expect('disabled-website/'+host,run('c','python3','-c',connect_code,host,'443').strip(),'True')
     print(json.dumps({'passed':len(checks),'checks':checks},indent=2))
 finally:
     for p in children:p.terminate()

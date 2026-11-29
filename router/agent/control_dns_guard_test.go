@@ -165,7 +165,7 @@ func TestDNSGuardRelaySetsAreScopedAndRefreshAfterFirewallReload(t *testing.T) {
 		}
 		return run(name, args...)
 	}
-	c := dnsControl{Network: []string{"blocked.example"}}
+	c := dnsControl{Adblock: true}
 	if err := applyDNSGuard(src, c); err != nil {
 		t.Fatal(err)
 	}
