@@ -47,6 +47,13 @@ public class SettingsControlService {
           "uplinkSsid",
           "uplinkRadio",
           "firmware",
+          "model",
+          "kernel",
+          "wanIp",
+          "wanProtocol",
+          "wanUp",
+          "dhcpEnabled",
+          "dhcpLease",
           "timezone",
           "dnsBlocking");
   @Inject EntityManager em;
@@ -199,11 +206,17 @@ public class SettingsControlService {
                       || !wifi.path("section").asText().matches("[a-zA-Z0-9_]{1,63}")
                       || !seen.add(wifi.path("section").asText())
                       || wifi.size() < 2
-                      || wifi.size() > 3)
+                      || wifi.size() > 4)
                     throw new BadRequestException("Ungültige WLAN-Einstellung.");
                   wifi.fields()
                       .forEachRemaining(
                           e -> {
+                            if (e.getKey().equals("hidden")) {
+                              if (!e.getValue().isBoolean())
+                                throw new BadRequestException(
+                                    "WLAN-Sichtbarkeit muss true oder false enthalten.");
+                              return;
+                            }
                             if (!Set.of("section", "ssid", "password").contains(e.getKey())
                                 || !e.getValue().isTextual())
                               throw new BadRequestException("Ungültiges WLAN-Feld.");
@@ -304,7 +317,8 @@ public class SettingsControlService {
         for (JsonNode w : list) {
           if (wifi.size() >= 8) break;
           ObjectNode item = wifi.addObject();
-          for (String name : List.of("section", "ssid", "radio", "encryption", "active")) {
+          for (String name :
+              List.of("section", "ssid", "radio", "encryption", "active", "hidden")) {
             JsonNode v = w.get(name);
             if (v != null && v.isValueNode()) item.set(name, v);
           }

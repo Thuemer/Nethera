@@ -231,6 +231,9 @@ func buildSettingsPlan(s settingsSnapshot, c settingsChanges) (settingsPlan, err
 		if change.SSID != nil {
 			set("wireless", change.Section, "ssid", *change.SSID)
 		}
+		if change.Hidden != nil {
+			set("wireless", change.Section, "hidden", enabled(*change.Hidden))
+		}
 		p.Reconnect = true
 	}
 	if c.GuestNetwork != nil || c.GuestSSID != nil || c.GuestPassword != nil {

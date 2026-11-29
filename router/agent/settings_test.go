@@ -508,3 +508,36 @@ func TestSettingsRealOpenWrtWatchdog(t *testing.T) {
 	}
 	t.Fatal("rpcd did not independently restore the hostname")
 }
+
+func TestSettingsVisibilityScopedAndReversible(t *testing.T) {
+	rpc := settingsFixture()
+	rpc.packages["wireless"]["other"] = map[string]any{".type": "wifi-iface", "mode": "ap", "network": "other", "ssid": "Other"}
+	s, err := discoverSettings(rpc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := buildSettingsPlan(s, settingsChanges{WiFi: []settingsWiFiChange{{Section: "main", Hidden: bptr(true)}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.Reconnect || !strings.Contains(p.batch(false), "wireless.main.hidden='1'") {
+		t.Fatalf("visibility must require confirmation: %+v", p)
+	}
+	if strings.Contains(p.batch(false), "wireless.other") || strings.Contains(p.batch(false), "wireless.main.key") {
+		t.Fatal("visibility changed unrelated configuration")
+	}
+	if !strings.Contains(p.batch(true), "delete wireless.main.hidden") {
+		t.Fatal("rollback must restore absent visibility option")
+	}
+	if _, err := buildSettingsPlan(s, settingsChanges{WiFi: []settingsWiFiChange{{Section: "other", Hidden: bptr(true)}}}); err == nil {
+		t.Fatal("foreign AP accepted")
+	}
+	rpc.packages["wireless"]["main"].(map[string]any)["hidden"] = "1"
+	s, err = discoverSettings(rpc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s.Values.WiFi) != 1 || !s.Values.WiFi[0].Hidden || s.Values.RouterName != "OpenWrt" {
+		t.Fatal("readback fabricated hostname or omitted hidden state")
+	}
+}

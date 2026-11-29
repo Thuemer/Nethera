@@ -58,3 +58,10 @@ The system SHALL distinguish saved/requested, applying, awaiting confirmation, c
 #### Scenario: Password edit
 - **WHEN** a WLAN password is submitted
 - **THEN** it is sent only in a transient authorized command and protected router staging, with no password returned in telemetry
+
+### Requirement: Additional actual-state details and WLAN visibility
+The dashboard SHALL display reported hardware, firmware, timezone, LAN mask, WAN state/address/protocol and DHCP state/lease. Missing information SHALL remain explicitly unavailable. Main-LAN AP visibility changes SHALL use the existing revision/confirmation/rollback mechanism without changing encryption or other APs. Older agents that do not report visibility SHALL not receive unsupported visibility commands. The requested Nethera name SHALL be an explicit change, never a fabricated actual-state value.
+
+#### Scenario: Older worker
+- **WHEN** readback lacks WLAN visibility or hardware fields
+- **THEN** the visibility control is disabled, missing information is marked unavailable, and ordinary edits remain possible

@@ -61,6 +61,11 @@ func discoverSettings(rpc settingsRPC) (settingsSnapshot, error) {
 	if lan == nil || s.System == "" {
 		return s, errors.New("system or LAN configuration unavailable")
 	}
+	if dhcp := settingsSection(s.Packages["dhcp"], "lan"); dhcp != nil {
+		enabled := !settingsBool(dhcp["ignore"])
+		s.Values.DHCPEnabled = &enabled
+	}
+	s.Values.DHCPLease = settingsText(settingsSection(s.Packages["dhcp"], "lan")["leasetime"])
 	s.Values.LanIP = settingsText(lan["ipaddr"])
 	if ip, sub, err := net.ParseCIDR(s.Values.LanIP); err == nil {
 		s.Values.LanIP = ip.String()
@@ -80,6 +85,7 @@ func discoverSettings(rpc settingsRPC) (settingsSnapshot, error) {
 		}
 	}
 	wan := settingsSection(network, "wan")
+	s.Values.WANProtocol = settingsText(wan["proto"])
 	s.WANDevice = settingsText(wan["device"])
 	if s.WANDevice == "" {
 		s.WANDevice = settingsText(settingsSection(s.Packages["nethera_settings"], "policy")["original_wan_device"])
@@ -111,7 +117,7 @@ func discoverSettings(rpc settingsRPC) (settingsSnapshot, error) {
 			s.Caps.Radios = append(s.Caps.Radios, key)
 		}
 		if settingsText(sec[".type"]) == "wifi-iface" && settingsText(sec["mode"]) == "ap" && settingsHas(settingsList(sec["network"]), "lan") {
-			s.Values.WiFi = append(s.Values.WiFi, settingsWiFi{Section: key, SSID: settingsText(sec["ssid"]), Radio: settingsText(sec["device"]), Encryption: settingsText(sec["encryption"]), Active: !settingsBool(sec["disabled"])})
+			s.Values.WiFi = append(s.Values.WiFi, settingsWiFi{Section: key, SSID: settingsText(sec["ssid"]), Radio: settingsText(sec["device"]), Encryption: settingsText(sec["encryption"]), Active: !settingsBool(sec["disabled"]), Hidden: settingsBool(sec["hidden"])})
 		}
 	}
 	if state, err := rpc.Call("network.interface.lan", "status", map[string]any{}); err == nil {
@@ -123,9 +129,13 @@ func discoverSettings(rpc settingsRPC) (settingsSnapshot, error) {
 		}
 	}
 	if state, err := rpc.Call("network.interface.wan", "status", map[string]any{}); err == nil {
+		if up, ok := state["up"].(bool); ok {
+			s.Values.WANUp = &up
+		}
 		if entries, ok := state["ipv4-address"].([]any); ok && len(entries) > 0 {
 			address, _ := entries[0].(map[string]any)
 			s.WANAddress = settingsText(address["address"])
+			s.Values.WANIP = s.WANAddress
 			if bits, ok := address["mask"].(float64); ok {
 				s.WANMask = net.IP(net.CIDRMask(int(bits), 32)).String()
 			}
@@ -143,6 +153,8 @@ func discoverSettings(rpc settingsRPC) (settingsSnapshot, error) {
 	if board, err := rpc.Call("system", "board", map[string]any{}); err == nil {
 		release, _ := board["release"].(map[string]any)
 		s.Values.Firmware = settingsText(release["version"])
+		s.Values.Model = settingsText(board["model"])
+		s.Values.Kernel = settingsText(board["kernel"])
 		s.HasVeth = rpc.Exists("/sys/module/veth") || rpc.Exists("/lib/modules/"+settingsText(board["kernel"])+"/veth.ko")
 	}
 	blockedRadios := map[string]bool{}

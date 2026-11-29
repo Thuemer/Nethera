@@ -111,3 +111,31 @@ Actual home-network LAN/WLAN/mode switching and firmware flashing were deliberat
 not used as automatic acceptance tests. They can interrupt access and require
 controlled acceptance using the dashboard's confirmation/rollback flow. Firmware
 maintenance is verified with an injected execution function, not a real flash.
+
+## Follow-up: device reconnects and additional details
+
+A shared WLAN credential is saved on the client, not revocable per client from
+the router. Removing a device deauthenticates its association and hides the
+record after acknowledgement. A phone with auto-join can immediately associate
+again and reappear. For the requested later password prompt, choose “Forget
+This Network” on the phone before removal, then join again manually later.
+Removal does not secretly install a permanent access ban.
+
+The configuration page now distinguishes the actual system hostname from the
+WLAN name, and offers Nethera as an explicit draft. A source refresh must not
+clear a draft during asynchronous write validation. No hostname is fabricated
+or automatically replaced on existing installations.
+
+Additional read-only fields: hardware model, kernel, timezone, LAN mask, WAN
+address/protocol/link state and DHCP state/lease. Unreported values are marked
+unavailable. The WLAN visibility switch changes only the selected main AP's
+hidden option with existing apply/confirm/rollback protection. Hidden SSIDs
+are not access protection. Older workers without hidden readback have that
+control disabled.
+
+Deploy updated frontend and backend using the compatible release builder.
+Install an updated settings worker using the existing installation procedure
+for the new readback/visibility contract. No additional database migration is
+needed for this follow-up. Existing installations still require both original
+20261129 migrations. This follow-up has automated fixture/contract tests; it
+has not been installed or tested on the physical router or deployed to LeoCloud.

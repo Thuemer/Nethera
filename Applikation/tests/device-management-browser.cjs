@@ -37,7 +37,7 @@ const root=process.env.NETHERA_TEST_ROOT||path.resolve(__dirname,'..');
   fail=true;await form.locator('input').fill('Keep this draft');await form.locator('button[type="submit"]').click();
   await page.waitForFunction(()=>document.querySelector('.device-management-status').textContent.includes('nicht gespeichert'));
   assert.equal(await form.locator('input').inputValue(),'Keep this draft');assert.equal(await form.locator('[data-remove-device]').isEnabled(),true);
-  fail=false;await form.locator('[data-remove-device]').click();await page.waitForFunction(()=>document.querySelector('#statusMessage').textContent.includes('erfolgreich entfernt'));
+  fail=false;await form.locator('[data-remove-device]').click();await page.waitForFunction(()=>document.querySelector('#statusMessage').textContent.includes('Gerät entfernt und WLAN-Verbindung getrennt'));
   assert.equal(await page.locator('.client-details-toggle').count(),0);
   assert.equal(writes.filter(w=>w.path.endsWith('/remove')).length,1);assert.deepEqual(errors,[]);
   console.log('Device management browser: rename, latest default, failure draft, router-confirmed removal passed.');

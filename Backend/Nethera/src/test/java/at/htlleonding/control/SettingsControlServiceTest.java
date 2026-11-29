@@ -19,12 +19,14 @@ class SettingsControlServiceTest {
         new String[] {
           "{\"routerName\":\"Nethera\",\"updates\":true}",
           "{\"wifi\":[{\"section\":\"main\",\"password\":\"safe'password\"}]}",
-          "{\"gatewayIp\":\"\"}"
+          "{\"gatewayIp\":\"\"}",
+          "{\"wifi\":[{\"section\":\"main\",\"hidden\":true}]}"
         }) assertDoesNotThrow(() -> SettingsControlService.validateChanges(JSON.readTree(payload)));
     for (String payload :
         new String[] {
           "{\"routerName\":\"router;reboot\"}",
           "{\"updates\":\"true\"}",
+          "{\"wifi\":[{\"section\":\"main\",\"hidden\":\"true\"}]}",
           "{\"guestPassword\":\"weak\"}",
           "{\"other\":true}",
           "{\"wifi\":[{\"section\":\"main\",\"key\":\"password\"}]}",
@@ -55,6 +57,8 @@ class SettingsControlServiceTest {
         report
             .putObject("values")
             .put("routerName", "Nethera")
+            .put("model", "Test router")
+            .put("wanUp", false)
             .put("password", "secret-main")
             .put("guestPassword", "secret-guest");
     values
@@ -62,10 +66,14 @@ class SettingsControlServiceTest {
         .addObject()
         .put("section", "main")
         .put("ssid", "Home")
+        .put("hidden", true)
         .put("key", "secret-key");
     service.ingest(1, report.toString());
     assertNotNull(state.report);
     assertFalse(state.report.contains("secret"));
+    assertEquals("Test router", JSON.readTree(state.report).path("values").path("model").asText());
+    assertTrue(
+        JSON.readTree(state.report).path("values").path("wifi").get(0).path("hidden").asBoolean());
     assertEquals(
         "Home",
         JSON.readTree(state.report).path("values").path("wifi").get(0).path("ssid").asText());

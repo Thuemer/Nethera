@@ -28,3 +28,9 @@
 - [x] 5.1 Add persistent display names, preserve detected names and restore the default name.
 - [x] 5.2 Add acknowledged router disconnect/forget with dashboard removal; explain reconnection with the stored shared WLAN password and preserve other devices.
 - [x] 5.3 Verify ownership, telemetry refresh, reset, removal/reappearance and cloud release compatibility.
+
+## 6. Follow-up: reconnect explanation and additional settings
+
+- [x] 6.1 Clarify shared-password device removal and report missing API/auth failures accurately.
+- [x] 6.2 Expose sanitized hardware/network details and revision-checked WLAN visibility, preserving older agents.
+- [x] 6.3 Offer the requested Nethera name as an explicit saved change; verify UI, backend and worker contracts and document rollout.
