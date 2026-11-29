@@ -48,6 +48,56 @@ ein Cloud-Rollout synchronisiert diese Daten automatisch.
 
 ### Aktiver kompatibler Cloud-Stand (29.11.2026)
 
+Branch `release/router-settings-cloud`, Quellcommit `164201c`, inklusive Nicos
+Commits `866aa36` und `1f48193` sowie Prioritaets-Mitgliedschaftsfix `cb28397`.
+GitHub vor Integration, Push und Abschluss erneut abgeglichen; kein Force-Push.
+
+- Backend: `ghcr.io/denizbernecker/nethera-backend:20261129-152313@sha256:6d54a4429b99dec0c0568966342e8ca72f17547e215f831242e31a28ef3350c8`
+- Frontend: `ghcr.io/denizbernecker/nethera-frontend:20261129-152313@sha256:a2ff5f3872d6da25955d041ef9b629779b27d862d232c33182c306b5e4e32015`
+
+Reproduzieren mit `node deploy/leocloud/prepare-time-release.mjs /tmp/nethera-release-164201c 164201c`.
+Weiterhin **nur diesen kompatiblen Build verwenden**, nicht das Main-Backend mit
+der noch nicht freigegebenen Konto-/Router-Zuordnung direkt deployen.
+
+Neue oder wiederhergestellte Geraete loesen nach erfolgreicher Transaktion den
+Prioritaetsabgleich aus. Unveraenderte Telemetrie sendet keine neuen Kommandos.
+Die bestaetigte Mitgliedschaft muss weiterhin exakt dem aktuellen Geraetestand
+entsprechen. Die UI zeigt keine erfundene Erfolgsmeldung.
+
+Beide Datenbanken gesichert unter `~/NetheraBackups/20261129-152313-membership/`,
+beide Archive vollstaendig mit `pg_restore` geprueft. Das Backend startete gegen
+eine isolierte Wiederherstellung; alle 21 vorhandenen Tabellen blieben dort
+unveraendert. Die drei bereits vorhandenen additiven Migrationen wurden lokal
+zweimal getestet; in der Cloud war **keine neue Migration** erforderlich.
+Bestehendes Schema vor dem Imagewechsel ausschliesslich lesend verifiziert.
+
+Nur Backend-/Frontend-Imagefelder mit Ressourcen-Version-/Spec-Vorbedingungen
+gepatcht. Laufende Pod-Digests entsprechen exakt der privaten Registry.
+15 geschuetzte Tabellen (einschliesslich Bandbreitenvorgaben), bestehende DNS-/Zeit-
+und Prioritaetswuensche, Keycloak, Konten, Credentials, Secrets, Broker, PVCs und
+uebrige Deployment-Einstellungen waren im Vorher-/Nachher-Vergleich unveraendert.
+Keine Routersoftware installiert, kein WLAN-/LAN-/Firmwarewechsel durch diesen Rollout.
+
+Tests: 160 Backend-Tests im Quellstand, 145 im kompatiblen Build; 126 JavaScript-/
+Release-Tests im Quellstand und 120 anwendbare Tests im Cloud-Frontend; Go-Race-Tests;
+vier Workflow-Browserfixtures plus 42 seitenuebergreifende Szenarien am fertigen
+Frontend-Container. Alle 83 ausgelieferten Dateien ueber HTTPS per SHA-256 geprueft.
+Website und Login bytegleich; Topologie nur mit Nicos Zeitstempel-Aenderung.
+
+Live-Abnahme um 16:30 Wien: Prioritaetswunsch und Routerbericht stimmen mit allen
+aktuell **29 Geraeten** ueberein; UI zeigt "Am Router bestaetigt". DNS/AdBlocker und
+Zeitregeln mit passenden Versionen bestaetigt, Router online. Bestehende Anmeldung
+und Seiten lesend geprueft. Kein neuer physischer Sperr- oder Konkurrenz-Lasttest.
+Kategorie-Tokens bleiben wie zuvor nicht unterstuetzt. Neue Hardwaredetails und
+WLAN-Sichtbarkeit brauchen ein separates Agent-Update; fehlende Werte bleiben
+"Nicht gemeldet", WLAN-Sichtbarkeit ist beim alten Agenten deaktiviert.
+
+Rollback nur auf die beiden unmittelbar vorherigen Digests im folgenden Abschnitt.
+Kein voller Stack-Apply, kein DB-Restore und keine Ruecknahme fremder Routereinstellungen.
+Private Pruefprotokolle und Image-Vorherwerte liegen im genannten Sicherungsordner.
+
+### Vorheriger kompatibler Cloud-Stand (29.11.2026, 14:44 UTC)
+
 Branch `release/router-settings-cloud`, Basis `origin/main` bei `b85d2fe`.
 Frontend-Fix `7019e5c`, finaler Cloud-Adapter-Fix `765cb0b`. GitHub wurde vor
 Commit und Rollout erneut abgerufen; kein Force-Push und kein Ersetzen fremder

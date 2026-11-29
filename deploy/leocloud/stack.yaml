@@ -310,7 +310,7 @@ spec:
         - name: ghcr-pull
       containers:
         - name: backend
-          image: ghcr.io/denizbernecker/nethera-backend:20261129-144400@sha256:56933767564183d4b6482c1c2cca781b91be3d99b4b3655c23493badb21a7cc9
+          image: ghcr.io/denizbernecker/nethera-backend:20261129-152313@sha256:6d54a4429b99dec0c0568966342e8ca72f17547e215f831242e31a28ef3350c8
           imagePullPolicy: Always
           ports:
             - containerPort: 8080
@@ -390,7 +390,7 @@ spec:
         - name: ghcr-pull
       containers:
         - name: frontend
-          image: ghcr.io/denizbernecker/nethera-frontend:20261129-142927@sha256:a3d50be71fe9304a6b7ea4aaf0cb8edde160da6cd04236b35aa74161e33571aa
+          image: ghcr.io/denizbernecker/nethera-frontend:20261129-152313@sha256:a2ff5f3872d6da25955d041ef9b629779b27d862d232c33182c306b5e4e32015
           imagePullPolicy: Always
           ports:
             - containerPort: 80
