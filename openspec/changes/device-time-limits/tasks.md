@@ -37,7 +37,7 @@ the fields keep the stored values. Tests: `TimeScheduleDesiredStateTest` (unit),
 - [ ] 1.5 **(B2)** Remove `DeviceTimeLimit`, `DeviceTimeLimitsRepository`, `DeviceTimeLimitDto` and `DeviceTimeLimitsResource`; fix all compile references (`SecurityStateResource`, tests)
 - [x] 1.6 Write `Backend/Nethera/migrations/20261120_time_schedules.sql` (additive, idempotent): new tables and config columns with defaults only (no data copy, see 1.8)
 - [x] 1.7 Update `import.sql` / `import_extended.sql`: add seeded schedules and assignments for router 1 next to the existing time-limit seeds (remove those in B2) — only `import_extended.sql` changed: `import.sql` is loaded by no profile and has no time seeds
-- [ ] 1.8 **(B2)** Write `Backend/Nethera/migrations/20261129_time_schedules_copy.sql` (idempotent): copy `device_time_limit` rows into schedules with one device assignment each, as in the spec "Existing time limits are migrated"; run right before switching `nethera.time.source=schedules`
+- [x] 1.8 **(B2)** Write `Backend/Nethera/migrations/20261129_time_schedules_copy.sql` (idempotent): copy `device_time_limit` rows into schedules with one device assignment each, as in the spec "Existing time limits are migrated"; run right before switching `nethera.time.source=schedules`. Done in advance; rules never activated in Phase A (`router_enforcement = false`) are copied as `paused`, not with their old status
 
 ## 2. Schedule API
 
