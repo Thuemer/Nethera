@@ -21,7 +21,7 @@
 - [x] 4.1 Test invalid/stale commands, scope preservation, credentials, rollback/restart, modes, guest isolation and update scheduling with fake firmware execution.
 - [x] 4.2 Verify backend ownership, MQTT contracts, browser behavior and generated cloud release regressions.
 - [x] 4.3 Install and verify the settings worker on the physical router when authorized access is available; keep destructive tests explicitly separate.
-- [ ] 4.4 Document evidence, remaining hardware/deployment requirements and commit/push the implementation without a cloud rollout.
+- [x] 4.4 Document evidence, remaining hardware/deployment requirements and commit/push the implementation without a cloud rollout.
 
 ## 5. Additional device management requested during implementation
 
