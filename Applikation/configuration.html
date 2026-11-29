@@ -15,27 +15,36 @@
     <app-hero title="Konfiguration" text="Router und Heimnetzwerk verständlich einstellen."></app-hero>
     <section class="configuration-summary" aria-label="Hinweise zur Konfiguration">
       <div><span>Router</span><strong id="configName">Konfiguration wird geladen.</strong></div>
-      <p>Änderungen werden gespeichert. Die Übernahme am Router ist damit noch nicht bestätigt.</p>
+      <p>Aktuelle Werte direkt vom Router. Neue Einstellungen müssen innerhalb von zwei Minuten bestätigt werden.</p>
     </section>
     <form id="configForm" novalidate aria-describedby="statusBox">
       <fieldset id="configFields" disabled>
         <legend class="visually-hidden">Routereinstellungen</legend>
         <div class="grid two-grid">
           <app-card title="Router">
-            <label class="field" for="routerName"><span>Routername</span><input id="routerName" name="routerName" type="text" required maxlength="100" autocomplete="off" aria-describedby="routerNameHelp routerNameError"><small id="routerNameHelp">Ein Name, an dem du deinen Router wiedererkennst.</small><small class="field-error" id="routerNameError"></small></label>
-            <label class="field" for="securityMode"><span>Betriebsmodus</span><select id="securityMode" name="mode" aria-describedby="modeHelp securityModeError" required><option value="GATEWAY">Gateway – normaler Router</option><option value="REPEATER">Repeater – WLAN erweitern</option><option value="BRIDGE">Bridge – Netzwerkbrücke</option></select><small id="modeHelp">Gateway verbindet dein Heimnetz mit dem Internet. Repeater erweitert ein WLAN; Bridge verbindet Netzwerkabschnitte.</small><small class="field-error" id="securityModeError"></small></label>
-            <label class="config-row"><span><strong>Automatische Updates</strong><small>Automatische Firmware-Updates erlauben.</small></span><input id="updates" type="checkbox"></label>
-            <label class="config-row"><span><strong>Werbe- und Trackerschutz</strong><small>Bekannte Werbe- und Trackingdomains über DNS filtern.</small></span><input id="dnsBlocking" type="checkbox"></label>
+            <label class="field" for="routerName"><span>Routername</span><input id="routerName" name="routerName" type="text" required maxlength="63" autocomplete="off" aria-describedby="routerNameHelp routerNameError"><small id="routerNameHelp">Ein Name, an dem du deinen Router wiedererkennst.</small><small class="field-error" id="routerNameError"></small></label>
+            <label class="field" for="securityMode"><span>Betriebsmodus</span><select id="securityMode" name="mode" aria-describedby="modeHelp securityModeError" required><option value="GATEWAY">Gateway – normaler Router</option><option value="REPEATER">Repeater – WLAN erweitern</option><option value="BRIDGE">Bridge – Netzwerkbrücke</option></select><small id="modeHelp">Gateway verbindet dein Heimnetz mit dem Internet. Repeater nutzt ein anderes WLAN als Internetzugang und behält dein eigenes Heimnetz. Bridge verbindet WAN und LAN; der vorgeschaltete Router vergibt dann die Adressen.</small><small class="field-error" id="securityModeError"></small></label>
+            <div id="uplinkFields" hidden>
+              <label class="field">WLAN für den Internetzugang<input id="uplinkSsid" maxlength="32" autocomplete="off"></label>
+              <label class="field">WLAN-Passwort<input id="uplinkPassword" type="password" autocomplete="new-password" placeholder="Leer lassen: beibehalten"></label>
+              <label class="field">Funkmodul<select id="uplinkRadio"></select></label>
+            </div>
+            <label class="config-row"><span><strong>Automatische Updates</strong><small>Täglich um 04:00 Uhr Routerzeit nach geprüfter OpenWrt-Firmware suchen und aktualisieren. Während des Neustarts ist das Netz kurz offline.</small></span><input id="updates" type="checkbox"></label>
+            <p id="firmwareStatus" class="muted"></p><label class="config-row"><span><strong>Werbe- und Trackerschutz</strong><small>Bekannte Werbe- und Trackingdomains über DNS filtern.</small></span><input id="dnsBlocking" type="checkbox"></label>
           </app-card>
           <app-card title="Netzwerk">
-            <label class="config-row"><span><strong>Gastnetzwerk</strong><small>Ein separates WLAN für Gäste vorsehen.</small></span><input id="guestNetwork" type="checkbox"></label>
-            <label class="config-row"><span><strong>Zusätzliche Messwerte</strong><small>Weitere technische Werte in der Übersicht anzeigen.</small></span><input id="profiling" type="checkbox"></label>
-            <details id="advancedSettings" class="advanced-settings">
+            <label class="config-row"><span><strong>Gastnetzwerk</strong><small>Separates WLAN mit Internetzugang, ohne Zugriff auf dein Heimnetz.</small></span><input id="guestNetwork" type="checkbox"></label>
+            <div id="guestFields" hidden>
+              <label class="field">Gast-WLAN-Name<input id="guestSsid" maxlength="32" autocomplete="off"></label>
+              <label class="field">Neues Gast-Passwort<input id="guestPassword" type="password" autocomplete="new-password" placeholder="Leer lassen: beibehalten"></label>
+            </div>
+            <label class="config-row"><span><strong>Zusätzliche Messwerte</strong><small>CPU-Auslastung, freien Arbeitsspeicher und Laufzeit vom Router abrufen.</small></span><input id="profiling" type="checkbox"></label>
+            <p id="extraMetrics" class="muted"></p><div id="wifiFields"></div><details id="advancedSettings" class="advanced-settings">
               <summary>Erweiterte Netzwerkeinstellungen</summary>
               <p class="muted">Ändere diese Adressen nur, wenn du die Werte für dein Netzwerk kennst. Eine neue Routeradresse kann den Zugriff unter der bisherigen Adresse unterbrechen.</p>
               <label class="field" for="lanIp"><span>LAN-Adresse des Routers</span><input id="lanIp" name="lanIp" type="text" required inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="lanIpHelp lanIpError"><small id="lanIpHelp">Lokale IPv4-Adresse, zum Beispiel 192.168.1.1.</small><small class="field-error" id="lanIpError"></small></label>
-              <label class="field" for="gatewayIp"><span>Gateway-Adresse</span><input id="gatewayIp" name="gatewayIp" type="text" required inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="gatewayIpHelp gatewayIpError"><small id="gatewayIpHelp">Adresse des nächsten Routers für den Internetzugang. Übernimm den Wert deiner bestehenden Konfiguration.</small><small class="field-error" id="gatewayIpError"></small></label>
-            </details>
+              <label class="field" for="gatewayIp"><span>Gateway überschreiben</span><input id="gatewayIp" name="gatewayIp" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="gatewayIpHelp gatewayIpError"><small id="gatewayIpHelp">Optional überschreiben. Leer lassen: automatisch vom Internetanschluss übernehmen.</small><small class="field-error" id="gatewayIpError"></small></label>
+            <p id="actualGateway" class="muted"></p></details>
           </app-card>
         </div>
         <div class="config-actions">
@@ -46,12 +55,17 @@
       </fieldset>
     </form>
     <div role="status" aria-live="polite" aria-atomic="true"><data-status id="statusBox" text="Konfiguration wird geladen."></data-status></div>
+    <section id="confirmation" hidden aria-live="polite">
+      <p id="confirmationText"></p>
+      <button id="confirmConfig" class="refresh-btn" type="button">Verbindung funktioniert – bestätigen</button>
+      <button id="rollbackConfig" class="small-btn" type="button">Einstellungen zurücknehmen</button>
+    </section>
     <button id="retryConfig" class="small-btn" type="button" hidden>Erneut laden</button>
     <p class="muted">Du brauchst Hilfe? <a href="/website/html/support.html" target="_blank" rel="noopener">Support kontaktieren (neuer Tab)</a></p>
   </main>
   <script src="config.js"></script>
   <script src="api.js?v=20261120-online"></script>
   <script src="components.js"></script>
-  <script src="configuration.js?v=20261119-polish"></script>
+  <script src="configuration.js?v=20261129-settings"></script>
 </body>
 </html>

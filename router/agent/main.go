@@ -21,6 +21,9 @@ import (
 var version = "dev"
 
 func main() {
+	bridgeLab := flag.Bool("priority-bridge-lab", false, "verify bridge classifier with isolated synthetic veth traffic")
+	settingsInspect := flag.Bool("settings-inspect", false, "print sanitized actual router settings without changing them")
+	settingsOnly := flag.Bool("settings-only", false, "run independent confirmed router settings worker")
 	dnsGuardOnly := flag.Bool("dns-guard-only", false, "follow saved DNS state without replacing DNS/time/priority services")
 	dnsGuardOnce := flag.Bool("dns-guard-once", false, "apply saved DNS guard state once")
 	priorityTCPProbe := flag.Bool("priority-tcp-probe", false, "run WAN-bound TCP latency probes for the priority controller")
@@ -36,6 +39,24 @@ func main() {
 		return
 	}
 
+	if *bridgeLab {
+		result, err := runPriorityBridgeLab()
+		if err != nil {
+			log.Fatal(err)
+		}
+		raw, _ := json.Marshal(result)
+		fmt.Println(string(raw))
+		return
+	}
+	if *settingsInspect {
+		s, err := discoverSettings(settingsSystemRPC{})
+		if err != nil {
+			log.Fatal(err)
+		}
+		raw, _ := json.Marshal(settingsReport{V: 1, Values: s.Values, Capabilities: s.Caps, Revision: s.Revision, State: "ready"})
+		fmt.Println(string(raw))
+		return
+	}
 	if *dnsGuardOnly || *dnsGuardOnce {
 		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 		defer stop()
@@ -86,6 +107,14 @@ func main() {
 		log.Fatalf("configuration error: %v", err)
 	}
 
+	if *settingsOnly {
+		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+		defer stop()
+		if err := runSettings(ctx, cfg); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if *priorityOnly {
 		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 		defer stop()

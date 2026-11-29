@@ -31,7 +31,7 @@ func guardWebTargets(c dnsControl) []guardWebTarget {
 	}
 	return targets
 }
-func appendGuardWebRules(b *strings.Builder, c dnsControl, lan string) {
+func appendGuardWebRules(b *strings.Builder, c dnsControl, lan string, additional ...string) {
 	targets := guardWebTargets(c)
 	if len(targets) == 0 {
 		return
@@ -42,12 +42,14 @@ func appendGuardWebRules(b *strings.Builder, c dnsControl, lan string) {
 	}
 	b.WriteString("chain nethera_web_enforce {\n type filter hook forward priority filter - 11; policy accept;\n")
 	for _, target := range targets {
-		scope := fmt.Sprintf("iifname %q", lan)
-		if target.mac != "" {
-			scope += " ether saddr " + target.mac
+		for _, lan := range append([]string{lan}, additional...) {
+			scope := fmt.Sprintf("iifname %q", lan)
+			if target.mac != "" {
+				scope += " ether saddr " + target.mac
+			}
+			fmt.Fprintf(b, " %s ip daddr @%s counter reject\n", scope, target.set(4))
+			fmt.Fprintf(b, " %s ip6 daddr @%s counter reject\n", scope, target.set(6))
 		}
-		fmt.Fprintf(b, " %s ip daddr @%s counter reject\n", scope, target.set(4))
-		fmt.Fprintf(b, " %s ip6 daddr @%s counter reject\n", scope, target.set(6))
 	}
 	b.WriteString("}\n")
 }

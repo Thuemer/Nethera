@@ -125,6 +125,7 @@ public class RoutersResource {
                 !live ? List.of() :
                 router.getConnectedDevices().stream()
                         .filter(TelemetryRecord::isRouterData)
+                        .filter(device -> device.getRemovedAt()==null)
                         .map(device -> new RouterConnectedDevicesDto(device.getId(), device.getMacAddress(), device.getIpAddress(), device.getHostname(), device.getConnectionType(), device.getLastSeen())).toList(),
                 !live ? List.of() : activityLogsRepository.findLatest(router, ACTIVITY_LOG_LIMIT).stream()
                         .map(log -> new RouterActivityLogsDto(log.getId(), log.getEventType(), log.getDetails(), log.getTimestamp())).toList(),

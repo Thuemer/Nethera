@@ -19,6 +19,7 @@ const adaptiveService = "/etc/init.d/nethera-autorate"
 const adaptiveOwner = "# Nethera priority adaptive controller"
 
 type priorityAdaptiveConfig struct {
+	ProbeInterface   string   `json:"-"`
 	Enabled          bool     `json:"enabled"`
 	ProbeTransport   string   `json:"probeTransport,omitempty"`
 	CapacityFirst    bool     `json:"capacityFirst,omitempty"`
@@ -135,6 +136,9 @@ func renderAdaptive(p priorityAdaptiveConfig, b priorityBandwidth, wan, lan stri
 	if !interfacePattern.MatchString(wan) || !interfacePattern.MatchString(lan) {
 		return nil, errors.New("invalid adaptive interface")
 	}
+	if p.ProbeInterface != "" && !interfacePattern.MatchString(p.ProbeInterface) {
+		return nil, errors.New("invalid adaptive probe interface")
+	}
 	if err := p.validate(b.DownloadKbit); err != nil {
 		return nil, err
 	}
@@ -145,7 +149,12 @@ func renderAdaptive(p priorityAdaptiveConfig, b priorityBandwidth, wan, lan stri
 		fmt.Fprintf(&out, "'%s' ", s)
 	}
 	out.WriteString(")\nrandomize_reflectors=0\n")
-	fmt.Fprintf(&out, "no_pingers=%d\nreflector_ping_interval_s=0.3\nping_extra_args='-I %s'\n", min(3, len(p.Reflectors)), wan)
+	fmt.Fprintf(&out, "no_pingers=%d\nreflector_ping_interval_s=0.3\nping_extra_args='-I %s'\n", min(3, len(p.Reflectors)), func() string {
+		if p.ProbeInterface != "" {
+			return p.ProbeInterface
+		}
+		return wan
+	}())
 	out.WriteString("enable_sleep_function=0\nconnection_active_thr_kbps=1000\ndebug=0\nlog_to_file=1\nlog_file_max_size_KB=128\nlog_file_max_time_mins=5\nlog_file_path_override='/var/run/nethera-priority'\noutput_cake_changes=1\noutput_summary_stats=0\noutput_load_stats=0\noutput_processing_stats=0\noutput_reflector_stats=0\n")
 	if p.ProbeTransport == "tcp" {
 		out.WriteString("ping_prefix_string='/usr/bin/nethera-priority --priority-tcp-probe'\n")

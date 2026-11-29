@@ -44,7 +44,7 @@ public class CurrentRouter {
     public List<ConnectedDevice> devices() {
         return router()
                 .map(router -> entityManager.createQuery(
-                                "SELECT d FROM ConnectedDevice d WHERE d.router = :router ORDER BY d.id", ConnectedDevice.class)
+                                "SELECT d FROM ConnectedDevice d WHERE d.router = :router AND d.removedAt IS NULL ORDER BY d.id", ConnectedDevice.class)
                         .setParameter("router", router)
                         .getResultList())
                 .orElse(List.of());
@@ -57,7 +57,7 @@ public class CurrentRouter {
     public ConnectedDevice device(Long deviceId) {
         Router router = require();
         ConnectedDevice device = deviceId == null ? null : entityManager.find(ConnectedDevice.class, deviceId);
-        if (device == null || device.getRouter() == null || !Objects.equals(device.getRouter().getId(), router.getId())) {
+        if (device == null || device.getRemovedAt()!=null || device.getRouter() == null || !Objects.equals(device.getRouter().getId(), router.getId())) {
             throw new NotFoundException("Geraet nicht gefunden");
         }
         return device;

@@ -42,7 +42,7 @@ func TestDNSGuardScopeAndLifecycle(t *testing.T) {
 		if err := applyDNSGuard(src, c); err != nil {
 			t.Fatal(err)
 		}
-		if len(*commands) > 1 {
+		if ran(*commands, "fw4 reload") || ran(*commands, "/etc/init.d/dnsmasq restart") {
 			t.Fatalf("unchanged rules triggered activation: %v", *commands)
 		}
 		if err := applyDNSGuard(src, dnsControl{}); err != nil {
@@ -193,5 +193,15 @@ func TestDNSGuardRelaySetsAreScopedAndRefreshAfterFirewallReload(t *testing.T) {
 	}
 	if updates != 3 {
 		t.Fatal("empty relay sets were not recovered")
+	}
+}
+
+func TestDNSGuardAlsoCoversOwnedGuestBridge(t *testing.T) {
+	c := dnsControl{Network: []string{"blocked.example"}}
+	rules := guardNFTConfig(c, "br-lan", "br-nethera-g")
+	for _, want := range []string{`iifname "br-nethera-g" meta l4proto { tcp, udp } th dport 53`, `iifname "br-nethera-g" ip daddr @nethera_web_network_4`} {
+		if !strings.Contains(rules, want) {
+			t.Fatal(want)
+		}
 	}
 }

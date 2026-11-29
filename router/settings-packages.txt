@@ -1,0 +1,13 @@
+rpcd
+rpcd-mod-iwinfo
+ucode
+ucode-mod-fs
+ucode-mod-ubus
+owut
+ip-full
+tc-full
+kmod-br-netfilter
+kmod-veth
+kmod-sched-core
+kmod-sched-cake
+kmod-sched-flower

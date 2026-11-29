@@ -31,6 +31,7 @@ for (const path of ['src/main/java/at/htlleonding/telemetry/DeviceIngestor.java'
   put(`Backend/Nethera/${path}`, git('show', `${ingest}:Backend/Nethera/${path}`));
 }
 const files = [
+  'boundary/DeviceManagementResource.java', 'model/ConnectedDevice.java', 'boundary/RouterSettingsResource.java', 'control/SettingsControlService.java', 'control/SettingsControlPublisher.java', 'control/SettingsCommandReady.java', 'model/RouterSettingsState.java',
   'boundary/PriorityBandwidthResource.java', 'control/PriorityControlService.java', 'control/PriorityDesiredState.java',
   'model/DevicePriority.java', 'model/PriorityControlState.java', 'model/PriorityBandwidthSettings.java',
   'boundary/DeviceTimeLimitsResource.java', 'dto/DeviceTimeLimitDto.java',
@@ -42,13 +43,13 @@ const files = [
   'telemetry/TelemetryModeConfigInterceptor.java', 'telemetry/TimeIngestor.java', 'telemetry/TimeSample.java',
 ].map(path => `Backend/Nethera/src/main/java/at/htlleonding/${path}`);
 files.push(...[
-  'control/PriorityDesiredStateTest.java', 'control/PriorityControlServiceTest.java', 'control/PriorityMigrationTest.java',
+  'control/DeviceNameTest.java', 'control/SettingsControlServiceTest.java', 'control/PriorityDesiredStateTest.java', 'control/PriorityControlServiceTest.java', 'control/PriorityMigrationTest.java',
   'control/TimeDesiredStateTest.java', 'control/TimeMigrationTest.java',
   'mqtt/PriorityTimeControlIT.java', 'mqtt/TimeControlIT.java', 'mqtt/TimePayloadParserTest.java', 'mqtt/TelemetryMessageHandlerTest.java',
   'mqtt/MqttTelemetryTestResource.java', 'ExampleResourceTest.java',
 ].map(path => `Backend/Nethera/src/test/java/at/htlleonding/${path}`));
-files.push('Backend/Nethera/migrations/20261122_time_control_bridge.sql', 'Backend/Nethera/migrations/20261127_device_priority.sql', 'Backend/Nethera/migrations/20261127_priority_bandwidth.sql');
-files.push(...['nethera-select.js', 'nethera-select.css', 'index.html', 'security.html', 'security.js', 'time-limits.html', 'time-limits.js',
+files.push('Backend/Nethera/migrations/20261129_device_management.sql', 'Backend/Nethera/migrations/20261129_router_settings.sql', 'Backend/Nethera/migrations/20261122_time_control_bridge.sql', 'Backend/Nethera/migrations/20261127_device_priority.sql', 'Backend/Nethera/migrations/20261127_priority_bandwidth.sql');
+files.push(...['devices.js', 'devices.css', 'configuration.html', 'configuration.js', 'configuration.css', 'tests/configuration.test.cjs', 'tests/configuration-changes.test.cjs', 'tests/router-settings-browser.cjs', 'tests/device-management-browser.cjs', 'nethera-select.js', 'nethera-select.css', 'index.html', 'security.html', 'security.js', 'time-limits.html', 'time-limits.js',
   'tests/rules.test.cjs', 'tests/presentation-browser.cjs', 'tests/time-control-browser.cjs', 'tests/priority-time-browser.cjs'].map(path => `Applikation/${path}`));
 for (const path of files) put(path, current(path));
 
@@ -72,6 +73,27 @@ execFileSync('git', ['apply', '-'], { cwd: target, input: patch });
 const priorityPatch = current('deploy/leocloud/priority-cloud.patch');
 execFileSync('git', ['apply', '--check', '-'], { cwd: target, input: priorityPatch });
 execFileSync('git', ['apply', '-'], { cwd: target, input: priorityPatch });
-const manifest = { source: revision, backend, ingest, frontend, files, adapters: ['time-schedules-cloud.patch', 'priority-cloud.patch'] };
+const settingsResource = 'Backend/Nethera/src/main/java/at/htlleonding/boundary/RouterSettingsResource.java';
+let settingsAdapter = readFileSync(resolve(target, settingsResource), 'utf8');
+settingsAdapter = settingsAdapter.replace('import at.htlleonding.services.CurrentRouter;\n', '')
+  .replace('@Inject CurrentRouter currentRouter;', '@org.eclipse.microprofile.config.inject.ConfigProperty(name="nethera.router.id", defaultValue="1") long routerId;')
+  .replaceAll('currentRouter.require().getId()', 'routerId');
+if (/CurrentRouter|currentRouter/.test(settingsAdapter)) throw new Error('Unexpected settings ownership adapter');
+put(settingsResource, settingsAdapter);
+const deviceResource='Backend/Nethera/src/main/java/at/htlleonding/boundary/DeviceManagementResource.java';
+let deviceAdapter=readFileSync(resolve(target,deviceResource),'utf8').replace('import at.htlleonding.services.CurrentRouter;\n','')
+ .replace('@Inject CurrentRouter currentRouter;','@org.eclipse.microprofile.config.inject.ConfigProperty(name="nethera.router.id", defaultValue="1") long routerId;')
+ .replaceAll('currentRouter.require().getId()', 'routerId')
+ .replace('return currentRouter.device(id);','ConnectedDevice d=em.find(ConnectedDevice.class,id); if(d==null||d.getRemovedAt()!=null||d.getRouter()==null||d.getRouter().getId()!=routerId)throw new NotFoundException("Gerät nicht gefunden."); return d;');
+if(/CurrentRouter|currentRouter/.test(deviceAdapter))throw new Error('Unexpected device management ownership adapter');
+put(deviceResource,deviceAdapter);
+const routersResource='Backend/Nethera/src/main/java/at/htlleonding/boundary/RoutersResource.java';
+const oldRouters=readFileSync(resolve(target,routersResource),'utf8');
+const dtoMarker='.map(device -> new RouterConnectedDevicesDto';
+if(oldRouters.split(dtoMarker).length!==2)throw new Error('Unexpected cloud device presentation');
+put(routersResource,oldRouters.replace(dtoMarker,'.filter(device -> device.getRemovedAt()==null)\n                                '+dtoMarker));
+
+
+const manifest = { source: revision, backend, ingest, frontend, files, adapters: ['time-schedules-cloud.patch', 'priority-cloud.patch', 'router-settings-shared-router'] };
 put('release-source.json', JSON.stringify(manifest, null, 2) + '\n');
 console.log(JSON.stringify({ directory: target, ...manifest }, null, 2));

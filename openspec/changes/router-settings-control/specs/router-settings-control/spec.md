@@ -1,0 +1,60 @@
+## ADDED Requirements
+
+### Requirement: Actual settings and safe commands
+The system SHALL expose actual router settings and capabilities, accept only explicitly changed supported fields with a fresh matching revision, and reject stale, cross-router, malformed or expired commands. It MUST NOT replay legacy database defaults or retained commands on installation/reconnect.
+
+#### Scenario: First connection
+- **WHEN** the settings worker connects to an existing router
+- **THEN** it reports the existing state without applying database defaults
+
+#### Scenario: Concurrent edit
+- **WHEN** a command references an older router revision
+- **THEN** it is rejected without modifying UCI
+
+### Requirement: Everyday router and network controls
+The system SHALL apply and verify router name, operating mode, automatic-update policy, LAN address, gateway override, managed guest network and extra metrics. It SHALL request required uplink/guest credentials and preserve unrelated configuration, DNS controls, schedules and priority.
+
+#### Scenario: Repeater
+- **WHEN** the user selects repeater mode with valid uplink credentials on supported hardware
+- **THEN** a managed STA provides the WAN uplink while the Nethera LAN remains available
+
+#### Scenario: Bridge
+- **WHEN** bridge mode is applied and confirmed on supported hardware
+- **THEN** the wired uplink joins the LAN bridge, upstream DHCP provides management/client addressing, and filtering/priority paths remain enforced
+
+#### Scenario: Guest network
+- **WHEN** the guest network is enabled with valid credentials
+- **THEN** guests receive DHCP/DNS and internet access while access to the main LAN and router administration is denied
+
+#### Scenario: Additional metrics
+- **WHEN** extra metrics are enabled
+- **THEN** the dashboard receives real CPU, memory and uptime data from the worker
+
+### Requirement: Confirmation and recovery
+Connectivity-changing settings SHALL require explicit confirmation and automatically roll back when unconfirmed or operational readback fails. Recovery MUST survive worker restart and router reboot and MUST preserve unrelated concurrent changes.
+
+#### Scenario: Lost connection
+- **WHEN** a LAN or mode change is not confirmed within its deadline
+- **THEN** the router restores the prior owned changes and reports rolled back
+
+#### Scenario: Failed application
+- **WHEN** UCI validation or runtime activation fails
+- **THEN** the previous configuration is restored and the dashboard reports an error rather than success
+
+### Requirement: Explicit automatic firmware maintenance
+Automatic firmware updates SHALL be disabled unless explicitly enabled, use the official validated owut path in a documented maintenance window, preserve Nethera state, and expose maintenance results. Tests MUST NOT flash firmware.
+
+#### Scenario: Disabled policy
+- **WHEN** automatic updates are off
+- **THEN** no firmware upgrade command is executed
+
+#### Scenario: Opt-in maintenance
+- **WHEN** automatic updates are enabled, the clock is synchronized and the maintenance window is due
+- **THEN** at most one validated upgrade job starts for that day and its status is reported
+
+### Requirement: Credential handling and truthful status
+The system SHALL distinguish saved/requested, applying, awaiting confirmation, confirmed, failed, expired and rolled-back states. Passwords MUST NOT appear in readback, database, process arguments, errors or logs.
+
+#### Scenario: Password edit
+- **WHEN** a WLAN password is submitted
+- **THEN** it is sent only in a transient authorized command and protected router staging, with no password returned in telemetry

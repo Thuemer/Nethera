@@ -5,9 +5,10 @@ import java.time.LocalDateTime;
 import java.util.Set;
 
 @Entity
+@org.hibernate.annotations.DynamicUpdate
  // Geändert von "connected_device" zu "device"
 @Table(name = "device", uniqueConstraints = @UniqueConstraint(columnNames = {"router_id", "mac_address"}))
-@NamedQuery(name = ConnectedDevice.QUERY_FIND_ALL, query = "SELECT d FROM ConnectedDevice d")
+@NamedQuery(name = ConnectedDevice.QUERY_FIND_ALL, query = "SELECT d FROM ConnectedDevice d WHERE d.removedAt IS NULL")
 
 public class ConnectedDevice extends TelemetryRecord {
 
@@ -25,6 +26,14 @@ public class ConnectedDevice extends TelemetryRecord {
 
     @Column(name = "hostname")
     private String hostname;
+
+    @Column(name = "custom_name", length=80)
+    private String customName;
+
+    @Column(name="removed_at")
+    private java.time.Instant removedAt;
+    public java.time.Instant getRemovedAt(){return removedAt;}
+    public void setRemovedAt(java.time.Instant value){removedAt=value;}
 
     @Column(name = "connection_type")
     private String connectionType;
@@ -63,8 +72,12 @@ public class ConnectedDevice extends TelemetryRecord {
     }
 
     public String getHostname() {
-        return hostname;
+        return customName == null ? hostname : customName;
     }
+
+    public String getDefaultHostname() { return hostname; }
+    public String getCustomName() { return customName; }
+    public void setCustomName(String name) { customName = name; }
 
     public void setHostname(String hostname) {
         this.hostname = hostname;

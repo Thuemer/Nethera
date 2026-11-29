@@ -1,0 +1,7 @@
+/usr/bin/nethera-settings
+/etc/init.d/nethera-settings
+/etc/rc.d/S99nethera-settings
+/etc/rc.d/K10nethera-settings
+/etc/config/nethera_settings
+/etc/nethera/settings-control.json
+/etc/sysctl.d/99-nethera-settings-bridge.conf

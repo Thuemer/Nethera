@@ -11,10 +11,12 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -39,10 +41,11 @@ type priorityStatus struct {
 	Error     string                  `json:"error,omitempty"`
 }
 type priorityWorker struct {
-	run      func(string, ...string) ([]byte, error)
-	read     func(string) ([]byte, error)
-	glob     func(string) ([]string, error)
-	adaptive *priorityAdaptive
+	bridgePath string
+	run        func(string, ...string) ([]byte, error)
+	read       func(string) ([]byte, error)
+	glob       func(string) ([]string, error)
+	adaptive   *priorityAdaptive
 }
 
 func newPriorityWorker() priorityWorker {
@@ -97,6 +100,13 @@ func (w priorityWorker) command(name string, args ...string) error {
 	return err
 }
 func (w priorityWorker) discover() ([]string, []string, error) {
+	if wan, _, bridge, err := w.bridgeTopology(); bridge {
+		if err != nil {
+			return nil, nil, err
+		}
+		return []string{wan, priorityBridgeIFB}, []string{priorityBridgeIFB}, nil
+	}
+
 	raw, err := w.run("ubus", "call", "network.interface.wan", "status")
 	if err != nil {
 		return nil, nil, err
@@ -161,6 +171,12 @@ func (w priorityWorker) cleanup() error {
 			return err
 		}
 	}
+	if err := w.cleanupBridgePriority(); err != nil {
+		return err
+	}
+	return w.cleanupShapingResources()
+}
+func (w priorityWorker) cleanupShapingResources() error {
 	// Inspect before deleting; never flush fw4 or delete a foreign qdisc.
 	raw, err := w.run("nft", "list", "tables")
 	if err != nil {
@@ -283,6 +299,38 @@ func hasHighPriority(c priorityControl) bool {
 	return false
 }
 func (w priorityWorker) applyPriority(c priorityControl, bandwidth priorityBandwidth) error {
+	if wan, lan, bridge, err := w.bridgeTopology(); bridge {
+		if err != nil {
+			return err
+		}
+		if hasHighPriority(c) && bandwidth.Enabled {
+			if unsupported := w.bridgeGuestPriorityError(c); unsupported != nil {
+				if err = w.prepareBridgePriority(c, wan, lan, 0); err != nil {
+					return err
+				}
+				_ = w.cleanupShapingResources()
+				return unsupported
+			}
+		}
+		if !hasHighPriority(c) || !bandwidth.Enabled {
+			if w.adaptive != nil {
+				if err = w.adaptive.stop(); err != nil {
+					return err
+				}
+			}
+			if err = w.prepareBridgePriority(c, wan, lan, 0); err != nil {
+				return err
+			}
+			if err = w.cleanupShapingResources(); err != nil {
+				return err
+			}
+			if hasHighPriority(c) && !bandwidth.Enabled {
+				return errors.New("Bandbreitensteuerung fehlt; Bridge bleibt ohne Priorisierung verbunden")
+			}
+			return nil
+		}
+	}
+
 	if !hasHighPriority(c) {
 		return w.cleanup()
 	}
@@ -296,6 +344,30 @@ func (w priorityWorker) applyPriority(c priorityControl, bandwidth priorityBandw
 		out, _ := w.run("uci", "-q", "get", "firewall.@defaults[0]."+option)
 		if strings.TrimSpace(string(out)) == "1" {
 			return errors.New("flow offloading enabled; existing configuration left unchanged")
+		}
+	}
+	wan, bridgeLAN, bridge, bridgeErr := w.bridgeTopology()
+	if bridgeErr != nil {
+		return bridgeErr
+	}
+	if bridge {
+		if err := w.prepareBridgePriority(c, wan, bridgeLAN, bandwidth.DownloadKbit); err != nil {
+			return err
+		}
+	} else {
+		state, err := w.readBridgeState()
+		if err != nil {
+			return err
+		}
+		if state != nil {
+			if w.adaptive != nil {
+				if err = w.adaptive.stop(); err != nil {
+					return err
+				}
+			}
+			if err = w.cleanupBridgePriority(); err != nil {
+				return err
+			}
 		}
 	}
 	devices, _, err := w.discover()
@@ -335,6 +407,9 @@ func (w priorityWorker) applyPriority(c priorityControl, bandwidth priorityBandw
 				return err
 			}
 		} else {
+			if bridge {
+				adaptivePlan.ProbeInterface = bridgeLAN
+			}
 			adaptiveRunning, err = w.adaptive.prepare(*adaptivePlan, bandwidth, devices[0], devices[1])
 			if err != nil {
 				return err
@@ -431,6 +506,11 @@ func (w priorityWorker) applyPriority(c priorityControl, bandwidth priorityBandw
 }
 func runPriority(ctx context.Context, cfg Config) error {
 	worker := newPriorityWorker()
+	wake := make(chan os.Signal, 1)
+	signal.Notify(wake, syscall.SIGUSR1)
+	defer signal.Stop(wake)
+	_ = os.WriteFile(priorityBridgeMarker, []byte("v1\n"), 0644)
+	defer os.Remove(priorityBridgeMarker)
 	defer worker.adaptive.stop()
 	messages := make(chan []byte, 1)
 	connected := make(chan struct{}, 1)
@@ -473,10 +553,14 @@ func runPriority(ctx context.Context, cfg Config) error {
 	tick := time.NewTicker(30 * time.Second)
 	defer tick.Stop()
 	apply := func() {
-		if current == nil {
-			return
+		candidate := current
+		if candidate == nil {
+			if _, _, bridge, _ := worker.bridgeTopology(); !bridge {
+				return
+			}
+			candidate = &priorityControl{V: 1, Version: 0, Devices: map[string]string{}}
 		}
-		result := worker.reconcile(*current)
+		result := worker.reconcile(*candidate)
 		data, _ := json.Marshal(result)
 		if result.Error != "" {
 			log.Print(result.Error)
@@ -489,6 +573,8 @@ func runPriority(ctx context.Context, cfg Config) error {
 	apply()
 	for {
 		select {
+		case <-wake:
+			apply()
 		case data := <-messages:
 			c, err := parsePriority(data)
 			if err != nil {

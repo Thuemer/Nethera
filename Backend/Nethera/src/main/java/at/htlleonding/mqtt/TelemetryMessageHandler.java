@@ -25,7 +25,7 @@ public class TelemetryMessageHandler {
 
     private static final Logger LOG = Logger.getLogger(TelemetryMessageHandler.class);
 
-    private static final Pattern TOPIC = Pattern.compile("nethera/(\\d+)/(status|telemetry/(metadata|speed|dns|devices|control|time|priority))");
+    private static final Pattern TOPIC = Pattern.compile("nethera/(\\d+)/(status|telemetry/(metadata|speed|dns|devices|control|time|priority|settings))");
     // The backend's own desired-state messages come back through the nethera/# subscription
     private static final Pattern OWN_CONFIG = Pattern.compile("nethera/[^/]+/config/.*");
 
@@ -51,6 +51,7 @@ public class TelemetryMessageHandler {
     ControlIngestor controlIngestor;
 
     @Inject TimeIngestor timeIngestor;
+    @Inject at.htlleonding.control.SettingsControlService settingsControl;
 
     @Inject
     TelemetryFreshness freshness;
@@ -78,6 +79,8 @@ public class TelemetryMessageHandler {
             handleStatus(router, payload.trim());
             return;
         }
+
+        if (stream.equals("settings")) { settingsControl.ingest(routerId, payload); return; }
 
         if (stream.equals("priority")) {
             priorityControl.ingest(routerId, payload);

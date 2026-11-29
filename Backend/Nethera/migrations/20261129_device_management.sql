@@ -1,0 +1,6 @@
+BEGIN;
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '30s';
+ALTER TABLE device ADD COLUMN IF NOT EXISTS custom_name VARCHAR(80);
+ALTER TABLE device ADD COLUMN IF NOT EXISTS removed_at TIMESTAMP WITH TIME ZONE;
+COMMIT;

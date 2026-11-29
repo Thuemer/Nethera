@@ -42,7 +42,7 @@ func guardDNSConfig(c dnsControl) string {
 	return b.String()
 }
 
-func guardNFTConfig(c dnsControl, lan string) string {
+func guardNFTConfig(c dnsControl, lan string, additional ...string) string {
 	if !guardActive(c) {
 		return ""
 	}
@@ -51,11 +51,18 @@ func guardNFTConfig(c dnsControl, lan string) string {
 	fmt.Fprintf(&b, "set nethera_dns_guard4 { type ipv4_addr; elements = { %s }; }\n", guardIPv4)
 	fmt.Fprintf(&b, "set nethera_dns_guard6 { type ipv6_addr; elements = { %s }; }\n", guardIPv6)
 	b.WriteString("set nethera_dns_relay4 { type ipv4_addr; flags timeout; timeout 10m; }\nset nethera_dns_relay6 { type ipv6_addr; flags timeout; timeout 10m; }\n")
-	scopes := []string{fmt.Sprintf("iifname %q", lan)}
-	if !c.Adblock && len(c.Network) == 0 {
-		scopes = nil
-		for _, mac := range sortedMACs(c.Devices) {
-			scopes = append(scopes, fmt.Sprintf("iifname %q ether saddr %s", lan, mac))
+	interfaces := append([]string{lan}, additional...)
+	scopes := []string{}
+	for _, iface := range interfaces {
+		if !guardInterface.MatchString(iface) {
+			continue
+		}
+		if c.Adblock || len(c.Network) > 0 {
+			scopes = append(scopes, fmt.Sprintf("iifname %q", iface))
+		} else {
+			for _, mac := range sortedMACs(c.Devices) {
+				scopes = append(scopes, fmt.Sprintf("iifname %q ether saddr %s", iface, mac))
+			}
 		}
 	}
 	b.WriteString("chain nethera_dns_redirect {\n type nat hook prerouting priority dstnat - 5; policy accept;\n")
@@ -73,7 +80,7 @@ func guardNFTConfig(c dnsControl, lan string) string {
 		fmt.Fprintf(&b, " %s ip6 daddr @nethera_dns_relay6 meta l4proto { tcp, udp } th dport 443 counter reject\n", scope)
 	}
 	b.WriteString("}\n")
-	appendGuardWebRules(&b, c, lan)
+	appendGuardWebRules(&b, c, lan, additional...)
 	return b.String()
 }
 
@@ -139,7 +146,19 @@ func applyDNSGuard(src Sources, c dnsControl) (err error) {
 	if err != nil {
 		return err
 	}
-	dnsConfig, nftConfig := guardDNSConfig(c), guardNFTConfig(c, lan)
+	extra := []string{}
+	if owner, err := src.Run("uci", "-q", "get", "wireless.nethera_guest.nethera_owner"); err == nil && strings.TrimSpace(string(owner)) == settingsOwner {
+		if raw, err := src.Run("ubus", "call", "network.interface.nethera_guest", "status"); err == nil {
+			var guest struct {
+				Up     bool   `json:"up"`
+				Device string `json:"l3_device"`
+			}
+			if json.Unmarshal(raw, &guest) == nil && guest.Up && guardInterface.MatchString(guest.Device) {
+				extra = append(extra, guest.Device)
+			}
+		}
+	}
+	dnsConfig, nftConfig := guardDNSConfig(c), guardNFTConfig(c, lan, extra...)
 	if string(dns.data) == dnsConfig && string(nft.data) == nftConfig {
 		if guardActive(c) {
 			return refreshGuardRuntime(src, c, false)

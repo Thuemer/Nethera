@@ -1,0 +1,5 @@
+#!/bin/sh
+# Fresh firmware images include the configured independent worker. Pairing
+# credentials and enabled state remain owned by /etc/config/nethera.
+[ ! -x /etc/init.d/nethera-settings ] || /etc/init.d/nethera-settings enable
+exit 0

@@ -11,7 +11,7 @@ test('accepts router IPv4 addresses and rejects malformed, multicast and loopbac
 
 test('reports each invalid field instead of sending incomplete configuration', () => {
   assert.deepEqual(configErrors(valid), {});
-  assert.deepEqual(Object.keys(configErrors({ routerName: '', mode: 'unknown', lanIp: 'abc', gatewayIp: '' })), ['routerName', 'securityMode', 'lanIp', 'gatewayIp']);
+  assert.deepEqual(Object.keys(configErrors({ routerName: '', mode: 'unknown', lanIp: 'abc', gatewayIp: '' })), ['routerName', 'securityMode', 'lanIp']);
   assert.ok(configErrors({ ...valid, routerName: 'a'.repeat(101) }).routerName);
 });
 
@@ -23,4 +23,12 @@ test('normalizes backend fields without inventing defaults for missing IP addres
   assert.equal(result.gatewayIp, '');
   assert.equal(result.dnsBlocking, false);
   assert.equal(result.guestNetwork, true);
+});
+
+const { changesFrom } = require('../configuration.js');
+test('sends only changed values and new write-only credentials', () => {
+ const before = { ...valid, updates: false, guestNetwork: false, profiling: false, wifi: [{ section: 'main', ssid: 'Home' }] };
+ assert.deepEqual(changesFrom(before, { ...before, wifi: [{ section: 'main', ssid: 'Home', password: '' }] }), {});
+ assert.deepEqual(changesFrom(before, { ...before, routerName: 'New', wifi: [{ section: 'main', ssid: 'Home', password: 'new-password' }] }), { routerName: 'New', wifi: [{ section: 'main', password: 'new-password' }] });
+ assert.deepEqual(configErrors({ ...valid, gatewayIp: '' }), {});
 });

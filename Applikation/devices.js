@@ -117,7 +117,18 @@ function renderTable() {
         detailRow.innerHTML = `<td colspan="5"><dl class="client-detail-grid">
             <div><dt>MAC-Adresse</dt><dd>${escapeHtml(device.macAddress || '-')}</dd></div>
             <div><dt>Zuletzt gesehen</dt><dd>${escapeHtml(formatDateTime(device.lastSeen))}</dd></div>
-        </dl></td>`;
+        </dl>
+          <form class="device-name-editor" data-device-id="${escapeHtml(device.id)}">
+            <label>Gerätename<input name="deviceName" maxlength="80" autocomplete="off" value="${escapeHtml(device.hostname || '')}" ${state.dataMode !== 'live' ? 'disabled' : ''}></label>
+            <p class="device-default-name">Standardname wird beim Öffnen geladen.</p>
+            <div class="device-management-actions">
+              <button type="submit" class="small-btn" ${state.dataMode !== 'live' ? 'disabled' : ''}>Namen speichern</button>
+              <button type="button" class="small-btn ghost" data-reset-name disabled>Auf Standard zurücksetzen</button>
+              <button type="button" class="small-btn ghost" data-remove-device ${state.dataMode !== 'live' ? 'disabled' : ''}>Gerät entfernen</button>
+            </div>
+            <p class="device-management-status" role="status" aria-live="polite"></p>
+          </form>
+        </td>`;
         body.appendChild(row);
         body.appendChild(detailRow);
     });
@@ -191,6 +202,72 @@ async function loadDevices() {
     }
 }
 
+async function deviceManagementRequest(id, method, body, action = 'name') {
+    const config=window.NETHERA_CONFIG || {};
+    const response=await fetch(`${config.API_BASE_URL || 'http://localhost:8080'}/api/device-management/${encodeURIComponent(id)}/${action}`,{
+      method,headers:{Accept:'application/json','Content-Type':'application/json',...await NetheraApi.getAuthHeader()},
+      ...(body?{body:JSON.stringify(body)}:{})
+    });
+    if(!response.ok)throw new Error(response.status===409?'Der Router ist nicht bereit oder das Gerät ist noch per LAN verbunden. Bitte aktuelle Verbindung prüfen.':'Geräteänderung konnte nicht gespeichert oder geladen werden.');
+    return response.json();
+}
+async function loadDeviceName(detailRow) {
+    const form=detailRow.querySelector('.device-name-editor');
+    const generation=String(Number(form.dataset.nameGeneration || 0)+1);form.dataset.nameGeneration=generation;
+    const name=await deviceManagementRequest(form.dataset.deviceId,'GET');
+    if(!form.isConnected || form.dataset.nameGeneration!==generation)return;
+    form.querySelector('.device-default-name').textContent=`Standardname: ${name.defaultName || 'Unbekanntes Gerät'}`;
+    form.dataset.customName=String(Boolean(name.customName));
+    form.querySelector('[data-reset-name]').disabled=!name.customName;
+}
+async function saveDeviceName(form,reset) {
+    const status=form.querySelector('.device-management-status');
+    if(form.dataset.saving==='true'||state.dataMode!=='live')return;
+    const input=form.elements.deviceName;const value=input.value.trim();
+    if(!reset&&(!value||[...value].length>80||/[\u0000-\u001f\u007f]/.test(value))){status.textContent='Bitte einen Namen mit 1 bis 80 Zeichen eingeben.';input.focus();return;}
+    form.dataset.nameGeneration=String(Number(form.dataset.nameGeneration || 0)+1);
+    form.dataset.saving='true';form.querySelectorAll('button').forEach(button=>button.disabled=true);status.textContent='Wird gespeichert …';
+    try {
+      await NetheraApi.requireLive();
+      const name=await deviceManagementRequest(form.dataset.deviceId,reset?'DELETE':'PUT',reset?undefined:{name:value});
+      const device=state.devices.find(device=>String(device.id)===form.dataset.deviceId);
+      if(device)device.hostname=name.displayName;
+      input.value=name.displayName || '';
+      const detail=form.closest('tr');detail.previousElementSibling.querySelector('.client-name').textContent=name.displayName || 'Unbekanntes Gerät';
+      const toggle=detail.previousElementSibling.querySelector('.client-details-toggle');toggle.setAttribute('aria-label',`Details zu ${name.displayName || 'Unbekanntes Gerät'} ${toggle.getAttribute('aria-expanded')==='true'?'schließen':'anzeigen'}`);
+      status.textContent=reset?'Standardname wiederhergestellt.':'Gerätename erfolgreich gespeichert.';
+      form.querySelector('.device-default-name').textContent=`Standardname: ${name.defaultName || 'Unbekanntes Gerät'}`;
+      form.dataset.customName=String(Boolean(name.customName));
+    } catch(error){status.textContent=error.message;}
+    finally{delete form.dataset.saving;form.querySelector('button[type="submit"]').disabled=false;form.querySelector('[data-reset-name]').disabled=form.dataset.customName!=='true';form.querySelector('[data-remove-device]').disabled=false;}
+}
+
+async function removeDevice(form) {
+    if(form.dataset.saving==='true'||state.dataMode!=='live')return;
+    const device=state.devices.find(device=>String(device.id)===form.dataset.deviceId);
+    const message='Gerät aus dem Dashboard entfernen und seine WLAN-Verbindung am Router trennen? Seine eigenen Zeitregeln, Gruppenzuordnungen und Priorität werden entfernt. Mit gespeichertem WLAN-Passwort kann es sich wieder verbinden und erneut erscheinen. Bei LAN zuerst das Kabel trennen.';
+    if(!window.confirm(message))return;
+    const status=form.querySelector('.device-management-status');form.dataset.saving='true';form.querySelectorAll('button').forEach(button=>button.disabled=true);
+    try {
+      await NetheraApi.requireLive();
+      const result=await deviceManagementRequest(form.dataset.deviceId,'POST',undefined,'remove');
+      status.textContent='Entfernen angefragt. Warte auf die Bestätigung vom Router …';
+      const config=window.NETHERA_CONFIG || {};const deadline=Date.now()+125000;
+      while(Date.now()<deadline){
+        await new Promise(resolve=>setTimeout(resolve,1500));
+        const response=await fetch(`${config.API_BASE_URL || 'http://localhost:8080'}/api/router-settings`,{headers:{Accept:'application/json',...await NetheraApi.getAuthHeader()},cache:'no-store'});
+        if(!response.ok)throw new Error('Routerbestätigung konnte nicht abgefragt werden.');
+        const next=await response.json();
+        if(next.fresh&&next.report?.requestId===result.requestId&&!next.waiting){
+          if(next.report.state!=='deviceForgotten')throw new Error(next.report.error || 'Der Router konnte das Gerät nicht entfernen.');
+          await loadDevices();setMessage('Gerät erfolgreich entfernt. Bei erneuter WLAN-Verbindung erscheint es wieder.');return;
+        }
+      }
+      throw new Error('Keine rechtzeitige Routerbestätigung. Der Geräteeintrag wurde nicht entfernt.');
+    }catch(error){status.textContent=error.message;}
+    finally{delete form.dataset.saving;if(form.isConnected){form.querySelector('button[type="submit"]').disabled=false;form.querySelector('[data-reset-name]').disabled=form.dataset.customName!=='true';form.querySelector('[data-remove-device]').disabled=false;}}
+}
+
 function setupEvents() {
     document.getElementById('deviceTableBody').addEventListener('click', event => {
         const button = event.target.closest('.client-details-toggle');
@@ -201,6 +278,17 @@ function setupEvents() {
         button.setAttribute('aria-expanded', String(open));
         button.setAttribute('aria-label', `${button.getAttribute('aria-label').replace(/ (anzeigen|schließen)$/, '')} ${open ? 'schließen' : 'anzeigen'}`);
         detailRow.hidden = !open;
+        if (open && state.dataMode === 'live') loadDeviceName(detailRow).catch(error => {
+          detailRow.querySelector('.device-management-status').textContent = error.message;
+        });
+    });
+    document.getElementById('deviceTableBody').addEventListener('submit', event => {
+      const form=event.target.closest('.device-name-editor'); if(!form)return;
+      event.preventDefault(); saveDeviceName(form,false);
+    });
+    document.getElementById('deviceTableBody').addEventListener('click', event => {
+      const reset=event.target.closest('[data-reset-name]');if(reset)saveDeviceName(reset.closest('form'),true);
+      const remove=event.target.closest('[data-remove-device]');if(remove)removeDevice(remove.closest('form'));
     });
     document.getElementById('searchInput').addEventListener('input', applyFilters);
     document.getElementById('connectionFilter').addEventListener('change', applyFilters);

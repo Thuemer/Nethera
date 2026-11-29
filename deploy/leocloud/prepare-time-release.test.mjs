@@ -24,7 +24,7 @@ test('combined release preserves verified login and DNS/time baseline while addi
     assert.equal(createHash('sha256').update(account).digest('hex'),'8912b216f8c534c814434cc235ceb988f20bae0a0bafc41fe85473e4328a3b2f');
     const files=root=>readdirSync(root,{recursive:true,withFileTypes:true})
       .filter(e=>e.isFile()).map(e=>join(e.parentPath||e.path,e.name));
-    const allowed=new Set(['Applikation/nethera-select.js','Applikation/nethera-select.css','Applikation/time-limits.html','Applikation/time-limits.js','Applikation/security.html','Applikation/security.js','Applikation/tests/rules.test.cjs','Applikation/tests/presentation-browser.cjs']);
+    const allowed=new Set(['Applikation/devices.js','Applikation/devices.css','Applikation/configuration.html','Applikation/configuration.js','Applikation/configuration.css','Applikation/tests/configuration.test.cjs','Applikation/tests/configuration-changes.test.cjs','Applikation/nethera-select.js','Applikation/nethera-select.css','Applikation/time-limits.html','Applikation/time-limits.js','Applikation/security.html','Applikation/security.js','Applikation/tests/rules.test.cjs','Applikation/tests/presentation-browser.cjs']);
     for(const file of files(join(baseline,'Applikation'))){
       const relative=file.slice(baseline.length+1);
       if(!allowed.has(relative)) assert.deepEqual(readFileSync(join(combined,relative)),readFileSync(file),relative);
@@ -33,7 +33,8 @@ test('combined release preserves verified login and DNS/time baseline while addi
       'control/TimeControlPublisher.java','control/TimeControlStatus.java','boundary/DeviceTimeLimitsResource.java']){
       assert.equal(text(combined,'Backend/Nethera/src/main/java/at/htlleonding/'+path),text(baseline,'Backend/Nethera/src/main/java/at/htlleonding/'+path),path);
     }
-    assert.equal(text(combined,'Backend/Nethera/src/main/resources/application.properties'),text(baseline,'Backend/Nethera/src/main/resources/application.properties'));
+    assert.ok(text(combined,'Backend/Nethera/src/main/resources/application.properties').startsWith(text(baseline,'Backend/Nethera/src/main/resources/application.properties')));
+    assert.match(text(combined,'Backend/Nethera/src/main/resources/application.properties'), /router-settings-config.retain=false/);
     for (const path of ['Applikation/nethera-select.js','Applikation/nethera-select.css','Applikation/time-limits.html','Applikation/time-limits.js']) {
       assert.equal(text(combined,path),readFileSync(join(repo,path),'utf8'),path);
     }
@@ -42,12 +43,14 @@ test('combined release preserves verified login and DNS/time baseline while addi
     assert.match(resource,/device\.getRouter\(\)\.getId\(\) != routerId/);
     assert.match(resource,/boolean timeControl, boolean devicePriority/);
     assert.match(resource,/@Authenticated\s+@PUT/);
+    const settings=text(combined,'Backend/Nethera/src/main/java/at/htlleonding/boundary/RouterSettingsResource.java');
+    assert.doesNotMatch(settings,/CurrentRouter|currentRouter/);assert.match(settings,/@Authenticated/);
     const telemetry=text(combined,'Backend/Nethera/src/main/java/at/htlleonding/mqtt/TelemetryMessageHandler.java');
     assert.match(telemetry,/control\|time\|priority/);
     const manifest=JSON.parse(text(combined,'release-source.json'));
-    for(const suffix of ['PriorityControlService.java','DevicePriority.java','20261127_device_priority.sql','PriorityTimeControlIT.java','PriorityBandwidthResource.java','20261127_priority_bandwidth.sql']){
+    for(const suffix of ['PriorityControlService.java','DevicePriority.java','20261127_device_priority.sql','PriorityTimeControlIT.java','PriorityBandwidthResource.java','20261127_priority_bandwidth.sql','RouterSettingsResource.java','20261129_router_settings.sql']){
       assert.ok(manifest.files.some(f=>f.endsWith(suffix)),suffix);
     }
-    assert.deepEqual(manifest.adapters,['time-schedules-cloud.patch','priority-cloud.patch']);
+    assert.deepEqual(manifest.adapters,['time-schedules-cloud.patch','priority-cloud.patch','router-settings-shared-router']);
   } finally {rmSync(temp,{recursive:true,force:true});}
 });

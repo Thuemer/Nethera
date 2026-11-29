@@ -1,0 +1,30 @@
+## 1. Contracts and safety
+
+- [x] 1.1 Define settings request/readback schema, actual-state revision, expiry and secret handling.
+- [x] 1.2 Verify isolated rpcd UCI apply/confirm/rollback and create recoverable, scoped change plans.
+
+## 2. Router implementation
+
+- [x] 2.1 Implement actual-state discovery, capabilities, router name, LAN/gateway and WLAN changes.
+- [x] 2.2 Implement owned guest network isolation and gateway/repeater/bridge transitions with preserved existing control paths.
+- [x] 2.3 Implement opt-in firmware maintenance, extra metrics, replay protection, persistence and recovery.
+- [x] 2.4 Add independent settings MQTT worker, startup/install/upgrade assets and installation without settings changes.
+
+## 3. Backend and frontend
+
+- [x] 3.1 Add additive state migration, authenticated revision-checked API, transient MQTT publishing and sanitized settings ingestion.
+- [x] 3.2 Connect configuration UI to actual values, all controls, required credentials and apply/confirm/rollback feedback.
+- [x] 3.3 Extend compatible cloud release generation while preserving existing login/shared-router behavior.
+
+## 4. Verification and delivery
+
+- [x] 4.1 Test invalid/stale commands, scope preservation, credentials, rollback/restart, modes, guest isolation and update scheduling with fake firmware execution.
+- [x] 4.2 Verify backend ownership, MQTT contracts, browser behavior and generated cloud release regressions.
+- [x] 4.3 Install and verify the settings worker on the physical router when authorized access is available; keep destructive tests explicitly separate.
+- [ ] 4.4 Document evidence, remaining hardware/deployment requirements and commit/push the implementation without a cloud rollout.
+
+## 5. Additional device management requested during implementation
+
+- [x] 5.1 Add persistent display names, preserve detected names and restore the default name.
+- [x] 5.2 Add acknowledged router disconnect/forget with dashboard removal; explain reconnection with the stored shared WLAN password and preserve other devices.
+- [x] 5.3 Verify ownership, telemetry refresh, reset, removal/reappearance and cloud release compatibility.

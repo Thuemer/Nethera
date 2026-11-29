@@ -1,0 +1,26 @@
+{
+  "date": "2026-11-29",
+  "router": "Cudy WR3000S v1",
+  "firmware": "OpenWrt 25.12.5",
+  "kernel": "6.12.94",
+  "settings": {
+    "expiredCommandRejected": true,
+    "profilingActualMetrics": true,
+    "applyConfirm": true,
+    "explicitRollback": true,
+    "finalProfiling": false,
+    "existingRouterNamePreserved": true,
+    "firmwareUpgradeExecuted": false,
+    "lanWifiModeChanged": false
+  },
+  "bridgeClassifier": {
+    "existingInterfacesChanged": false,
+    "normalPackets": 104,
+    "preferredPackets": 105
+  },
+  "cloudDeployed": false,
+  "homeNetworkModeSwitched": false,
+  "firmwareFlashed": false,
+  "workerVersion": "router-settings-20261129-v4",
+  "originalSettingsAndRulesHashesVerified": true
+}

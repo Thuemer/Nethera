@@ -497,3 +497,9 @@ button {
     .table-wrap .client-detail-row { display: block; padding: 14px; background: rgba(var(--text-rgb), .03); }
     .table-wrap .client-detail-row > td { display: block; background: transparent; }
 }
+
+.device-name-editor { display: grid; gap: 10px; max-width: 520px; margin-top: 18px; }
+.device-name-editor label { display: grid; gap: 6px; }
+.device-name-editor input { min-width: 0; width: 100%; box-sizing: border-box; }
+.device-default-name, .device-management-status { font-size: 13px; overflow-wrap: anywhere; }
+.device-management-actions { display: flex; flex-wrap: wrap; gap: 8px; }

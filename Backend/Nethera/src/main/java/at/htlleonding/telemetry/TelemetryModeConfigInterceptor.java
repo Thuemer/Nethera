@@ -13,7 +13,7 @@ public class TelemetryModeConfigInterceptor implements ConfigSourceInterceptor {
     static final String CONTROL_CHANNEL_ENABLED = "mp.messaging.outgoing.router-config.enabled";
 
     private static final Set<String> CHANNELS = Set.of(CHANNEL_ENABLED, CONTROL_CHANNEL_ENABLED,
-            "mp.messaging.outgoing.router-time-config.enabled");
+            "mp.messaging.outgoing.router-time-config.enabled", "mp.messaging.outgoing.router-settings-config.enabled");
 
     @Override
     public ConfigValue getValue(ConfigSourceInterceptorContext context, String name) {
