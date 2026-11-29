@@ -46,6 +46,39 @@ ein Cloud-Rollout synchronisiert diese Daten automatisch.
 
 ## Aenderungen deployen
 
+### Zeitpläne Phase B1: Backend neben der Bridge (vorbereitet, noch nicht ausgerollt)
+
+Branch `feat/time-schedules-b1`. Fügt Zeitpläne, Zuweisungen und Sofortaktionen
+(`api/schedules`, `api/schedule-assignments`, `api/time-overrides`) im Backend hinzu.
+Solange `nethera.time.source` nicht gesetzt ist (Standard `legacy`), sendet das
+Backend weiterhin die Tagesregeln der Bridge; für Nutzer und Router ändert sich nichts.
+Das Frontend bleibt unverändert, daher **nur das Backend-Image** tauschen.
+
+Reihenfolge:
+
+1. Backend-Image-Digest und App-Datenbank sichern (wie bei den Releases unten).
+2. Die additive Migration **vor** dem Backendwechsel ausführen. LeoCloud startet mit
+   `QUARKUS_HIBERNATE_ORM_DATABASE_GENERATION=validate`; ohne die neuen Tabellen
+   startet das neue Backend nicht. Die Migration ist wiederholbar.
+
+   ```sh
+   kubectl --context leocloud -n student-it220208 exec -i deployment/nethera-db -- \
+     psql -v ON_ERROR_STOP=1 -U nethera -d nethera \
+     < "$RELEASE_DIR/Backend/Nethera/migrations/20261120_time_schedules.sql"
+   ```
+3. Neues privates `linux/amd64`-Backend-Image bauen, nur das Backend-Imagefeld
+   tauschen, Rollout abwarten. Kein `stack.yaml apply`, kein Seed-Import, kein Reset.
+4. Prüfen: `GET /api/router-control/status` liefert unverändert `timeLimits` der
+   Bridge; die Internetzeiten-Seite speichert wie bisher.
+
+**Nicht** in diesem Schritt: `nethera.time.source=schedules` setzen und
+`20261129_time_schedules_copy.sql` ausführen. Beides gehört zu Phase B2 und erfolgt
+gemeinsam mit dem neuen Internetzeiten-Frontend: zuerst das Kopierskript, dann
+Backend mit `NETHERA_TIME_SOURCE=schedules` und neues Frontend ausrollen.
+
+Rückgängig: altes Backend-Image wieder setzen. Die neuen Tabellen und Spalten stören
+das alte Backend nicht und können bleiben.
+
 ### Gemeinsamer Release: Zeitpläne, Live-Sperren und Priorität (27.11.2026)
 
 **Dieser gemeinsame Quellstand integriert `52c9989` (Zeitpläne/Cloud-Korrekturen) und

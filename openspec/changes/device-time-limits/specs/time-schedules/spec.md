@@ -115,11 +115,19 @@ The API SHALL NOT accept used minutes from clients. Used minutes SHALL only come
 - **THEN** the field is ignored
 
 ### Requirement: Existing time limits are migrated
-Each existing `device_time_limit` row SHALL become one schedule named after the device, with one window on all weekdays from `blocked_from` to `blocked_until` (if both are set and differ), one budget on all weekdays with `daily_limit_minutes` (if greater than 0), and one assignment to the device with the old status. Rows without a window and without a budget SHALL be skipped.
+Each existing `device_time_limit` row SHALL become one schedule named after the device, with one window on all weekdays from `blocked_from` to `blocked_until` (if both are set and differ), one budget on all weekdays with `daily_limit_minutes` (if greater than 0), and one assignment to the device with the old status. A row that was never activated for router enforcement in Phase A (`router_enforcement = false`) SHALL be assigned as `paused`, so switching to schedules does not enforce rules the owner never sent to the router. Rows without a window and without a budget SHALL be skipped. Running the migration again SHALL NOT copy a row twice.
 
 #### Scenario: Migrated night rule
 - **WHEN** device 12 had `blocked_from` 21:00, `blocked_until` 07:00, `daily_limit_minutes` 120 and status `paused`
 - **THEN** after migration a schedule with that window on all weekdays and a 120-minute budget exists, assigned to device 12 with status `paused`
+
+#### Scenario: Rule never activated in Phase A
+- **WHEN** device 13 had `daily_limit_minutes` 90, status `active` and `router_enforcement` false
+- **THEN** after migration a schedule with a 90-minute budget on all weekdays exists, assigned to device 13 with status `paused`
+
+#### Scenario: Migration run twice
+- **WHEN** the migration runs a second time
+- **THEN** no further schedules are created
 
 ### Requirement: Presets no longer create time limits
 Applying a preset SHALL NOT create or change schedules, assignments or overrides. The preset fields `blockedFrom`, `blockedUntil` and `timeLimitMinutes` SHALL no longer be offered in the frontend.
