@@ -45,6 +45,16 @@ test('combined release preserves verified login and DNS/time baseline while addi
     assert.match(resource,/@Authenticated\s+@PUT/);
     const settings=text(combined,'Backend/Nethera/src/main/java/at/htlleonding/boundary/RouterSettingsResource.java');
     assert.doesNotMatch(settings,/CurrentRouter|currentRouter/);assert.match(settings,/@Authenticated/);
+    for (const path of ['boundary/RouterSettingsResource.java', 'control/SettingsControlService.java']) {
+      const adapted=text(combined,'Backend/Nethera/src/main/java/at/htlleonding/'+path);
+      assert.doesNotMatch(adapted,/Config c WHERE c\.routerId/);
+      assert.match(adapted,/SELECT c FROM Config c ORDER BY c\.id/);
+      assert.match(adapted,/setMaxResults\(1\)/);
+    }
+    const sharedTest=text(combined,'Backend/Nethera/src/test/java/at/htlleonding/mqtt/RouterSettingsControlIT.java');
+    assert.doesNotMatch(sharedTest,/TestRouters/);
+    assert.match(sharedTest,/anotherAuthenticatedAccountUsesTheSharedRouter/);
+    assert.match(sharedTest,/put\("\/api\/router-settings\/adblock"\)/);
     const telemetry=text(combined,'Backend/Nethera/src/main/java/at/htlleonding/mqtt/TelemetryMessageHandler.java');
     assert.match(telemetry,/control\|time\|priority/);
     const manifest=JSON.parse(text(combined,'release-source.json'));

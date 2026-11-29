@@ -32,6 +32,14 @@ class RouterSettingsControlIT {
   @TestSecurity(user = "settings-owner")
   void scopedSettingsAreTransientAndSecretsDoNotEnterDatabase() throws Exception {
     TestRouters.own(em, "settings-owner", 1L);
+    given().get("/api/router-settings").then().statusCode(200);
+    given()
+        .contentType(ContentType.JSON)
+        .body("{\"enabled\":true}")
+        .put("/api/router-settings/adblock")
+        .then()
+        .statusCode(200)
+        .body("adblock.desired", org.hamcrest.Matchers.equalTo(true));
     long deviceId =
         QuarkusTransaction.requiringNew()
             .call(

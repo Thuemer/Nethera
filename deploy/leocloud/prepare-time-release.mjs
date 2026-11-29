@@ -45,7 +45,7 @@ const files = [
 files.push(...[
   'control/DeviceNameTest.java', 'control/SettingsControlServiceTest.java', 'control/PriorityDesiredStateTest.java', 'control/PriorityControlServiceTest.java', 'control/PriorityMigrationTest.java',
   'control/TimeDesiredStateTest.java', 'control/TimeMigrationTest.java',
-  'mqtt/PriorityTimeControlIT.java', 'mqtt/TimeControlIT.java', 'mqtt/TimePayloadParserTest.java', 'mqtt/TelemetryMessageHandlerTest.java',
+  'mqtt/RouterSettingsControlIT.java', 'mqtt/PriorityTimeControlIT.java', 'mqtt/TimeControlIT.java', 'mqtt/TimePayloadParserTest.java', 'mqtt/TelemetryMessageHandlerTest.java',
   'mqtt/MqttTelemetryTestResource.java', 'ExampleResourceTest.java',
 ].map(path => `Backend/Nethera/src/test/java/at/htlleonding/${path}`));
 files.push('Backend/Nethera/migrations/20261129_device_management.sql', 'Backend/Nethera/migrations/20261129_router_settings.sql', 'Backend/Nethera/migrations/20261122_time_control_bridge.sql', 'Backend/Nethera/migrations/20261127_device_priority.sql', 'Backend/Nethera/migrations/20261127_priority_bandwidth.sql');
@@ -80,6 +80,33 @@ settingsAdapter = settingsAdapter.replace('import at.htlleonding.services.Curren
   .replaceAll('currentRouter.require().getId()', 'routerId');
 if (/CurrentRouter|currentRouter/.test(settingsAdapter)) throw new Error('Unexpected settings ownership adapter');
 put(settingsResource, settingsAdapter);
+// The deployed Config model is global, matching the existing DNS-control lookup.
+for (const [path, parameter] of [
+  [settingsResource, 'id'],
+  ['Backend/Nethera/src/main/java/at/htlleonding/control/SettingsControlService.java', 'routerId'],
+]) {
+  let adapted = readFileSync(resolve(target, path), 'utf8');
+  const query = '"SELECT c FROM Config c WHERE c.routerId = :id"';
+  const binding = `.setParameter("id", ${parameter})`;
+  if (adapted.split(query).length !== 2 || adapted.split(binding).length !== 2) {
+    throw new Error(`Unexpected shared Config lookup: ${path}`);
+  }
+  adapted = adapted.replace(query, '"SELECT c FROM Config c ORDER BY c.id"')
+    .replace(binding, '.setMaxResults(1)');
+  put(path, adapted);
+}
+const settingsTest = 'Backend/Nethera/src/test/java/at/htlleonding/mqtt/RouterSettingsControlIT.java';
+let sharedSettingsTest = readFileSync(resolve(target, settingsTest), 'utf8');
+const ownershipCase = 'void anotherAccountCannotReadOrChangeTheRouter()';
+if (sharedSettingsTest.split(ownershipCase).length !== 2) throw new Error('Unexpected settings test adapter');
+const [settingsTests, ownershipTest] = sharedSettingsTest.split(ownershipCase);
+sharedSettingsTest = settingsTests.replace('import at.htlleonding.boundary.TestRouters;\n', '')
+  .replace('    TestRouters.own(em, "settings-owner", 1L);\n', '')
+  + 'void anotherAuthenticatedAccountUsesTheSharedRouter()'
+  + ownershipTest.replace('.statusCode(404);', '.statusCode(200);').replace('.statusCode(404);', '.statusCode(400);');
+if (/TestRouters|statusCode\(404\)/.test(sharedSettingsTest.slice(sharedSettingsTest.indexOf('void anotherAuthenticatedAccount')))
+    || sharedSettingsTest.includes('TestRouters')) throw new Error('Unexpected shared settings integration test');
+put(settingsTest, sharedSettingsTest);
 const deviceResource='Backend/Nethera/src/main/java/at/htlleonding/boundary/DeviceManagementResource.java';
 let deviceAdapter=readFileSync(resolve(target,deviceResource),'utf8').replace('import at.htlleonding.services.CurrentRouter;\n','')
  .replace('@Inject CurrentRouter currentRouter;','@org.eclipse.microprofile.config.inject.ConfigProperty(name="nethera.router.id", defaultValue="1") long routerId;')

@@ -32,6 +32,6 @@
 ## 6. Cloud release and confirmation regression (2026-11-29)
 
 - [x] 6.1 Fix the undefined report in dirty-form confirmation state and verify unit/browser regressions.
-- [ ] 6.2 Validate the compatible release and additive migrations against an isolated database restore.
+- [x] 6.2 Validate the compatible release and additive migrations against an isolated database restore.
 - [ ] 6.3 Back up both databases, migrate before deployment and verify preserved accounts, rules and workloads.
 - [ ] 6.4 Record deployed digests, verification limits and rollback information.
