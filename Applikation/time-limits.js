@@ -279,11 +279,7 @@ function renderDeviceOptions() {
   }
 
   select.disabled = false;
-  select.innerHTML = state.devices.map(device => {
-    const key = deviceKey(device);
-    const label = `${device.hostname || 'Unbekanntes Gerät'} · ${device.ipAddress || device.macAddress || 'ohne Adresse'}`;
-    return `<option value="${escapeText(key)}">${escapeText(label)}</option>`;
-  }).join('');
+  NetheraSelect.deviceOptions(select, state.devices);
 
   loadSelectedLimit();
 }
@@ -516,6 +512,7 @@ async function loadDevices() {
         ipAddress: device.ipAddress,
         macAddress: device.macAddress,
         connectionType: normalizeConnectionType(device.connectionType),
+        isOnline: device.isOnline,
         lastSeen: device.lastSeen
       }));
 

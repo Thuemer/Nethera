@@ -8,11 +8,12 @@ function harness(file) {
   const fields = new Map();
   const calls = [];
   const field = id => {
-    if (!fields.has(id)) fields.set(id, { value: '', checked: false, setAttribute() {}, dispatchEvent() {}, querySelectorAll: () => [], contains: () => false });
+    if (!fields.has(id)) fields.set(id, { value: '', checked: false, dataset: {}, setAttribute() {}, dispatchEvent() {}, querySelectorAll: () => [], contains: () => false });
     return fields.get(id);
   };
   const context = vm.createContext({
     URL, Intl, Event, Date, console,
+    NetheraSelect: { onlineOnly: false, deviceOptions(select, devices) { select.innerHTML = devices.map(device => `<option value="${device.id}">${device.hostname}</option>`).join(''); } },
     NetheraApi: { requireLive: async () => {}, isLive: () => true },
     window: { NETHERA_CONFIG: { API_BASE_URL: 'http://test' } },
     localStorage: { getItem: () => null, setItem() {} },

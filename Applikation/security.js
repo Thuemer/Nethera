@@ -371,7 +371,7 @@ function renderGroupDevices() {
   }
 
   const search = String(document.getElementById('groupDeviceSearch').value || '').toLowerCase();
-  const devices = state.devices.filter(device => `${device.hostname} ${device.ipAddress}`.toLowerCase().includes(search));
+  const devices = selectableDevices().filter(device => `${device.hostname} ${device.ipAddress}`.toLowerCase().includes(search));
   list.innerHTML = devices.map(device => {
     const group = groupForDevice(device.id);
     const preset = presetForDevice(device.id);
@@ -497,10 +497,10 @@ function renderPresetDeviceOptions() {
   const applyPresetSelect = document.getElementById('applyPresetSelect');
   const applyPresetDevice = document.getElementById('applyPresetDevice');
   if (select) {
-    select.innerHTML = state.devices.map(device => `<option value="${device.id}">${escapeText(device.hostname || 'Unbekanntes Gerät')}</option>`).join('');
+    NetheraSelect.deviceOptions(select, state.devices);
   }
   if (applyPresetDevice) {
-    applyPresetDevice.innerHTML = state.devices.map(device => `<option value="${device.id}">${escapeText(device.hostname || 'Unbekanntes Gerät')}</option>`).join('');
+    NetheraSelect.deviceOptions(applyPresetDevice, state.devices);
   }
   if (applyPresetSelect) {
     applyPresetSelect.innerHTML = state.presets.map(preset => `<option value="${preset.id}">${escapeText(preset.name)}</option>`).join('') || `<option value="">${canEditRules() ? 'Noch keine Vorlage vorhanden' : 'Keine gemeldete Vorlage'}</option>`;
@@ -642,7 +642,11 @@ function renderDomainTargets() {
   document.getElementById('domainTargetField').hidden = scope === 'network';
   document.getElementById('domainTargetLabel').textContent = scope === 'group' ? 'Gruppe' : 'Gerät';
   const options = scope === 'group' ? state.groups : state.devices;
-  document.getElementById('domainTarget').innerHTML = options.map(item => `<option value="${item.id}">${escapeText(item.name || item.hostname)}</option>`).join('');
+  const target = document.getElementById('domainTarget');
+  target.dataset.deviceSelect = String(scope === 'device');
+  target.required = scope === 'device';
+  if (scope === 'device') NetheraSelect.deviceOptions(target, options);
+  else target.innerHTML = options.map(item => `<option value="${item.id}">${escapeText(item.name || item.hostname)}</option>`).join('');
   updateDomainPreview();
 }
 
@@ -720,7 +724,7 @@ async function savePriorityBandwidth(event) {
 function renderPriorityControls() {
   renderPriorityBandwidth();
   const select = document.getElementById('priorityDevice');
-  select.innerHTML = state.devices.map(device => `<option value="${device.id}">${escapeText(device.hostname)}</option>`).join('');
+  NetheraSelect.deviceOptions(select, state.devices);
   updatePrioritySelection();
   renderPriorityList();
 }
@@ -728,7 +732,7 @@ function renderPriorityControls() {
 function renderPriorityList() {
   const list = document.getElementById('priorityList');
   if (!list) return;
-  list.innerHTML = state.devices.map(device => {
+  list.innerHTML = selectableDevices().map(device => {
     const preset = presetForDevice(device.id);
     const locallyChanged = preset?.localDraft || state.draftDeviceIds?.assignments?.includes(Number(device.id));
     if (!livePriority() && !state.rulesKnown && !preset && !locallyChanged) {
@@ -739,7 +743,7 @@ function renderPriorityList() {
     const confirmed = (!state.preview || livePriority()) && state.routerControl?.connection === 'online' && actual?.applied === true && actual?.mode === desired;
     const status = livePriority() ? (!actual ? 'Priorität nicht verfügbar' : confirmed ? 'Am Router bestätigt' : actual.error ? 'Routerfehler' : 'Routerwirkung unbestätigt') : locallyChanged ? 'Lokaler Entwurf' : state.dataMode === 'demo' ? 'Beispiel' : confirmed ? 'Am Router bestätigt' : 'Routerwirkung unbestätigt';
     return `<div class="priority-row"><span>${escapeText(device.hostname)} · ${desired === 'high' ? 'Bevorzugt' : desired === 'normal' ? 'Normal' : 'Nicht verfügbar'}</span><span class="badge ${confirmed ? 'ok' : ''}">${status}</span></div>`;
-  }).join('');
+  }).join('') || '<empty-state title="Keine passenden Geräte" text="Aktuell sind keine Geräte für diesen Filter gemeldet."></empty-state>';
 }
 
 function updatePrioritySelection() {
@@ -1071,6 +1075,7 @@ function setupEvents() {
   }));
   document.querySelector('app-hero')?.addEventListener('hero-click', async () => { await loadSecurityState(true); await loadAdProtection(); });
   document.getElementById('discardDraft')?.addEventListener('click', () => discardDraft().catch(error => setStatus(error.message, 'error')));
+  document.getElementById('onlineDeviceFilter')?.addEventListener('click', () => NetheraSelect.setOnlineOnly(!NetheraSelect.onlineOnly));
   document.getElementById('refreshRouterControl')?.addEventListener('click', loadRouterControlStatus);
   document.getElementById('installAdblock')?.addEventListener('click', requestAdblockInstallation);
   const forms = { groupForm: addGroup, groupBlocklistForm: saveGroupBlocklist, manualDomainForm: addManualDomain,
@@ -1201,4 +1206,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadSecurityState();
   await loadAdProtection();
   NetheraApi.watchSource(async () => { await loadSecurityState(true); await loadAdProtection(); });
+});
+
+function selectableDevices() {
+  return NetheraSelect.onlineOnly ? NetheraApi.onlineDevices({ devices: state.devices }) : state.devices;
+}
+document.addEventListener('nethera-device-filter', () => {
+  document.getElementById('onlineDeviceFilter')?.setAttribute('aria-pressed', String(NetheraSelect.onlineOnly));
+  renderGroupDevices();
+  renderPriorityList();
 });

@@ -24,7 +24,7 @@ test('combined release preserves verified login and DNS/time baseline while addi
     assert.equal(createHash('sha256').update(account).digest('hex'),'8912b216f8c534c814434cc235ceb988f20bae0a0bafc41fe85473e4328a3b2f');
     const files=root=>readdirSync(root,{recursive:true,withFileTypes:true})
       .filter(e=>e.isFile()).map(e=>join(e.parentPath||e.path,e.name));
-    const allowed=new Set(['Applikation/security.html','Applikation/security.js','Applikation/tests/rules.test.cjs','Applikation/tests/presentation-browser.cjs']);
+    const allowed=new Set(['Applikation/nethera-select.js','Applikation/nethera-select.css','Applikation/time-limits.html','Applikation/time-limits.js','Applikation/security.html','Applikation/security.js','Applikation/tests/rules.test.cjs','Applikation/tests/presentation-browser.cjs']);
     for(const file of files(join(baseline,'Applikation'))){
       const relative=file.slice(baseline.length+1);
       if(!allowed.has(relative)) assert.deepEqual(readFileSync(join(combined,relative)),readFileSync(file),relative);
@@ -34,6 +34,9 @@ test('combined release preserves verified login and DNS/time baseline while addi
       assert.equal(text(combined,'Backend/Nethera/src/main/java/at/htlleonding/'+path),text(baseline,'Backend/Nethera/src/main/java/at/htlleonding/'+path),path);
     }
     assert.equal(text(combined,'Backend/Nethera/src/main/resources/application.properties'),text(baseline,'Backend/Nethera/src/main/resources/application.properties'));
+    for (const path of ['Applikation/nethera-select.js','Applikation/nethera-select.css','Applikation/time-limits.html','Applikation/time-limits.js']) {
+      assert.equal(text(combined,path),readFileSync(join(repo,path),'utf8'),path);
+    }
     const resource=text(combined,'Backend/Nethera/src/main/java/at/htlleonding/boundary/RouterControlResource.java');
     assert.doesNotMatch(resource,/CurrentRouter|currentRouter/);
     assert.match(resource,/device\.getRouter\(\)\.getId\(\) != routerId/);

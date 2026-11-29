@@ -1,6 +1,12 @@
 (function () {
   const renderers = new WeakMap();
   let nextMenuId = 0;
+  let onlineOnly = false;
+  function setOnlineOnly(value) {
+    onlineOnly = value;
+    refreshAll();
+    document.dispatchEvent(new CustomEvent('nethera-device-filter'));
+  }
 
   function enhanceSelect(select) {
     if (!select) return;
@@ -28,16 +34,61 @@
     button.setAttribute('aria-expanded', 'false');
     select.tabIndex = -1;
     select.setAttribute('aria-hidden', 'true');
-    wrapper.append(button, menu);
+    const tools = document.createElement('div');
+    tools.className = 'nethera-select-tools';
+    const search = document.createElement('input');
+    search.type = 'search';
+    search.placeholder = 'Gerät suchen …';
+    search.setAttribute('aria-label', 'Gerät nach Name, IP- oder MAC-Adresse suchen');
+    const online = document.createElement('button');
+    online.type = 'button';
+    online.textContent = 'Nur online';
+    online.setAttribute('aria-pressed', 'false');
+    tools.append(search, online);
+    wrapper.append(button, tools, menu);
+    function filterOptions() {
+      const deviceSelect = select.dataset.deviceSelect === 'true';
+      tools.hidden = !deviceSelect;
+      online.setAttribute('aria-pressed', String(onlineOnly));
+      const query = search.value.trim().toLocaleLowerCase();
+      let visible = 0;
+      menu.querySelectorAll('.nethera-select-option').forEach((item, index) => {
+        const option = select.options[index];
+        item.hidden = deviceSelect && ((onlineOnly && option.dataset.online !== 'true')
+          || !(option.textContent + ' ' + (option.dataset.search || '')).toLocaleLowerCase().includes(query));
+        if (!item.hidden) visible++;
+      });
+      menu.querySelector('.nethera-select-empty')?.remove();
+      if (!visible) {
+        const empty = document.createElement('div');
+        empty.className = 'nethera-select-empty';
+        empty.setAttribute('role', 'status');
+        empty.textContent = 'Keine passenden Geräte';
+        menu.append(empty);
+      }
+    }
+    tools.addEventListener('click', event => event.stopPropagation());
+    search.addEventListener('input', filterOptions);
+    online.addEventListener('click', () => {
+      setOnlineOnly(!onlineOnly);
+    });
 
     function selectedOption() {
-      return select.options[select.selectedIndex] || select.options[0];
+      return select.options[select.selectedIndex];
     }
 
     function render() {
+      if (select.dataset.deviceSelect === 'true' && onlineOnly && selectedOption()?.dataset.online !== 'true' && select.selectedIndex !== -1) {
+        select.selectedIndex = -1;
+        queueMicrotask(() => select.dispatchEvent(new Event('change', { bubbles: true })));
+      }
       const selected = selectedOption();
       button.textContent = selected?.textContent || 'Auswählen';
       button.disabled = select.disabled;
+      search.disabled = select.disabled;
+      online.disabled = select.disabled;
+      button.setAttribute('aria-required', String(select.required));
+      button.setAttribute('aria-invalid', String(select.required && !select.value));
       const label = select.getAttribute('aria-label') || select.labels?.[0]?.querySelector('span')?.textContent || '';
       if (label) button.setAttribute('aria-label', `${label}: ${selected?.textContent || 'Auswählen'}`);
       menu.setAttribute('aria-label', label || 'Auswahl');
@@ -55,6 +106,7 @@
         optionButton.textContent = option.textContent;
         menu.appendChild(optionButton);
       });
+      filterOptions();
     }
 
     function close() {
@@ -69,6 +121,9 @@
       });
       wrapper.classList.toggle('open');
       button.setAttribute('aria-expanded', String(wrapper.classList.contains('open')));
+      if (wrapper.classList.contains('open') && select.dataset.deviceSelect === 'true') {
+        search.value = ''; filterOptions(); search.focus();
+      }
     });
 
     menu.addEventListener('click', event => {
@@ -84,11 +139,15 @@
     });
 
     wrapper.addEventListener('keydown', event => {
-      const options = [...menu.querySelectorAll('button:not(:disabled)')];
+      const options = [...menu.querySelectorAll('button:not(:disabled):not([hidden])')];
       if (event.key === 'Escape') {
         event.preventDefault(); close(); button.focus(); return;
       }
-      if (event.key === 'Tab') { close(); return; }
+      if (event.key === 'Tab') return;
+      if (event.target === search && event.key === 'Enter') {
+        event.preventDefault(); options[0]?.click(); return;
+      }
+      if (event.target === search && ['Home', 'End'].includes(event.key)) return;
       if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) || !options.length) return;
       event.preventDefault();
       wrapper.classList.add('open'); button.setAttribute('aria-expanded', 'true');
@@ -97,6 +156,12 @@
         : index < 0 ? Math.max(0, options.findIndex(option => option.getAttribute('aria-selected') === 'true'))
         : (index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
       options[next].focus();
+    });
+    wrapper.addEventListener('focusout', event => {
+      if (!wrapper.contains(event.relatedTarget)) close();
+    });
+    select.addEventListener('invalid', event => {
+      event.preventDefault(); button.focus();
     });
     select.addEventListener('change', render);
     new MutationObserver(render).observe(select, { childList: true, subtree: true, attributes: true });
@@ -129,5 +194,20 @@
     }).observe(document.body, { childList: true, subtree: true });
   });
 
-  window.NetheraSelect = { enhanceAll, refreshAll };
+  function deviceOptions(select, devices) {
+    const previous = select.value;
+    select.dataset.deviceSelect = 'true';
+    select.required = true;
+    const connected = new Set(NetheraApi.onlineDevices({ devices }));
+    select.replaceChildren(...devices.map(device => {
+      const option = document.createElement('option');
+      option.value = String(device.id || device.macAddress || device.hostname || '');
+      option.dataset.online = String(connected.has(device));
+      option.dataset.search = [device.ipAddress, device.macAddress].filter(Boolean).join(' ');
+      option.textContent = `${device.hostname || 'Unbekanntes Gerät'} · ${device.ipAddress || device.macAddress || 'ohne Adresse'} · ${connected.has(device) ? 'Online' : 'Offline'}`;
+      return option;
+    }));
+    if ([...select.options].some(option => option.value === previous)) select.value = previous;
+  }
+  window.NetheraSelect = { enhanceAll, refreshAll, deviceOptions, setOnlineOnly, get onlineOnly() { return onlineOnly; } };
 })();

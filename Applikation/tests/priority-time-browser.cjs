@@ -13,7 +13,8 @@ const root=process.env.NETHERA_TEST_ROOT||path.resolve(__dirname,'..');
   let control={routerId:1,connection:'online',checkedAt:new Date().toISOString(),capabilities:{devicePriority:true,timeControl:true},
    priority:{24:{mode:'normal',applied:true}},timeApplied:true,timeLimits:{24:{applied:true,blockedNow:false}},
    adblock:{installed:true,enabled:true,applied:true},blocklists:{5:{applied:true}}};
-  const data={devices:[device],groups:[{id:2,name:'Kinder',blocklistId:null}],members:[{deviceId:24,groupId:2}],presets:[],assignments:[],
+  const offlineDevice={id:25,hostname:"Altes-Handy",ipAddress:"192.0.2.25",macAddress:"02:27:00:00:00:25",isOnline:false};
+  const data={devices:[device,offlineDevice],groups:[{id:2,name:'Kinder',blocklistId:null}],members:[{deviceId:24,groupId:2}],presets:[],assignments:[],
    blocklists:[{id:5,routerId:1,name:'Netzwerksperre',sourceType:'NETWORK',urlPattern:'example.com'}],
    timeLimits:[{deviceId:24,status:'active',blockedFrom:'21:00',blockedUntil:'07:00',routerEnforcement:true}]};
   await context.route('**/*',async route=>{
@@ -21,7 +22,7 @@ const root=process.env.NETHERA_TEST_ROOT||path.resolve(__dirname,'..');
    if(url.hostname!=='nethera.test')return route.abort();
    if(url.pathname.startsWith('/api/')){
     if(request.method()!=='GET')writes.push({path:url.pathname,method:request.method(),body:request.postDataJSON()});
-    if(url.pathname==='/api/routers/list')return route.fulfill({json:[{id:1,name:'Testnetz',dataMode:'live',connection:'online',devices:[device]}]});
+    if(url.pathname==='/api/routers/list')return route.fulfill({json:[{id:1,name:'Testnetz',dataMode:'live',connection:'online',devices:[device,offlineDevice]}]});
     if(url.pathname==='/api/security/state')return route.fulfill({json:data});
     if(url.pathname==='/api/router-control/status')return route.fulfill({json:control});
     if(url.pathname==='/api/router-control/priority/bandwidth'){
@@ -43,15 +44,50 @@ const root=process.env.NETHERA_TEST_ROOT||path.resolve(__dirname,'..');
     if(url.pathname==='/api/security/groups'){data.groups=[request.postDataJSON()];return route.fulfill({json:data.groups[0]})}
     return route.fulfill({status:404,json:{}});
    }
-   const file=path.join(root,decodeURIComponent(url.pathname));
+   const file=url.pathname.startsWith('/website/')
+    ? path.join(root,'../Website',decodeURIComponent(url.pathname.slice('/website/'.length)))
+    : path.join(root,decodeURIComponent(url.pathname));
    if(!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});
    const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml'};
    return route.fulfill({body:fs.readFileSync(file),contentType:mime[path.extname(file)]||'application/octet-stream'});
   });
   await page.goto('http://nethera.test/security.html');
   await page.waitForFunction(()=>document.body.dataset.localDraft==='false');
-  assert.equal(await page.locator('.draft-strip').isVisible(),false);
+  assert.equal(await page.locator('.draft-strip').isVisible(),false, await page.locator('#statusBox').textContent() + JSON.stringify(errors));
   await page.locator('[data-tab="priority"]').click();
+  const picker=page.locator('#priorityDevice').locator('..');
+  await picker.locator('.nethera-select-button').click();
+  assert.equal(await picker.locator('.nethera-select-option:visible').count(),2);
+  await picker.locator('input[type="search"]').fill('192.0.2.25');
+  assert.equal(await picker.locator('.nethera-select-option:visible').count(),1);
+  await picker.locator('.nethera-select-option:visible').click();
+  assert.equal(await page.locator('#priorityDevice').inputValue(),'25');
+  await page.locator('#onlineDeviceFilter').click();
+  assert.equal(await page.locator('#priorityDevice').inputValue(),'');
+  assert.equal(await page.locator('#priorityList').innerText().then(text=>text.includes('Altes-Handy')),false);
+  await picker.locator('.nethera-select-button').click();
+  await picker.locator('input[type="search"]').fill('02:27:00:00:00:25');
+  assert.equal(await picker.locator('.nethera-select-option:visible').count(),0);
+  assert.equal(await picker.locator('.nethera-select-empty').innerText(),'Keine passenden Geräte');
+  await picker.locator('input[type="search"]').press('Tab');
+  assert.equal(await picker.locator('.nethera-select-tools button').evaluate(button=>button===document.activeElement),true);
+  await page.keyboard.press('Shift+Tab');
+  await picker.locator('input[type="search"]').fill('Test-Mac');
+  await picker.locator('input[type="search"]').press('ArrowDown');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#priorityDevice').inputValue(),'24');
+  assert.equal(writes.length,0,'Search and filtering must not write router settings');
+  await picker.locator('.nethera-select-button').click();
+  if(process.env.NETHERA_PICKER_SCREENSHOT) await page.screenshot({path:process.env.NETHERA_PICKER_SCREENSHOT});
+  await page.keyboard.press('Escape');
+  for(const width of [390,320]){
+    await page.setViewportSize({width,height:1000});
+    await picker.locator('.nethera-select-button').click();
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    await page.keyboard.press('Escape');
+  }
+  await page.locator('#onlineDeviceFilter').click();
+
   await page.selectOption('#priorityMode','high',{force:true});
   await page.locator('#priorityForm [type="submit"]').click();
   await page.waitForFunction(()=>document.querySelector('#priorityList').textContent.includes('Routerwirkung unbestätigt'));

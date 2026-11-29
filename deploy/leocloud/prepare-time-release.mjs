@@ -48,7 +48,7 @@ files.push(...[
   'mqtt/MqttTelemetryTestResource.java', 'ExampleResourceTest.java',
 ].map(path => `Backend/Nethera/src/test/java/at/htlleonding/${path}`));
 files.push('Backend/Nethera/migrations/20261122_time_control_bridge.sql', 'Backend/Nethera/migrations/20261127_device_priority.sql', 'Backend/Nethera/migrations/20261127_priority_bandwidth.sql');
-files.push(...['index.html', 'security.html', 'security.js', 'time-limits.html', 'time-limits.js',
+files.push(...['nethera-select.js', 'nethera-select.css', 'index.html', 'security.html', 'security.js', 'time-limits.html', 'time-limits.js',
   'tests/rules.test.cjs', 'tests/presentation-browser.cjs', 'tests/time-control-browser.cjs', 'tests/priority-time-browser.cjs'].map(path => `Applikation/${path}`));
 for (const path of files) put(path, current(path));
 
