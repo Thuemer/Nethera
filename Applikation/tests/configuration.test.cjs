@@ -32,3 +32,31 @@ test('sends only changed values and new write-only credentials', () => {
  assert.deepEqual(changesFrom(before, { ...before, routerName: 'New', wifi: [{ section: 'main', ssid: 'Home', password: 'new-password' }] }), { routerName: 'New', wifi: [{ section: 'main', password: 'new-password' }] });
  assert.deepEqual(configErrors({ ...valid, gatewayIp: '' }), {});
 });
+
+test('pending router confirmation updates dirty form controls without an undefined report', () => {
+ const vm = require('node:vm');
+ const fs = require('node:fs');
+ const controls = new Map();
+ const context = vm.createContext({ window: {}, document: {
+  addEventListener() {},
+  getElementById(id) {
+   if (!controls.has(id)) controls.set(id, { value: id === 'securityMode' ? 'GATEWAY' : '', checked: false });
+   return controls.get(id);
+  }
+ } });
+ vm.runInContext(fs.readFileSync(require.resolve('../configuration.js'), 'utf8'), context);
+ vm.runInContext(`
+  hasUnsavedChanges = () => true;
+  currentStatus = { writable: true, waiting: false, report: {
+   state: 'pendingConfirmation', pendingUntil: Math.floor(Date.now() / 1000) + 120,
+   capabilities: { lanIp: true, gatewayIp: true }
+  } };
+  updateChangeState();
+ `, context);
+ assert.equal(controls.get('saveConfig').disabled, true);
+ assert.equal(controls.get('discardChanges').disabled, false);
+ vm.runInContext("currentStatus.report.state = 'applied'; updateChangeState();", context);
+ assert.equal(controls.get('saveConfig').disabled, false);
+ vm.runInContext('currentStatus.waiting = true; updateChangeState();', context);
+ assert.equal(controls.get('saveConfig').disabled, true);
+});

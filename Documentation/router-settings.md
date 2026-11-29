@@ -95,6 +95,14 @@ implementation did not deploy to LeoCloud.
 
 ## Verification and limits
 
+### Cloud preparation on 2026-11-29
+
+The configuration confirmation UI used an undefined `report` variable while a
+dirty form awaited confirmation. It now reads the current status report. Unit
+and browser regressions cover the pending state, disabled save action and usable
+confirmation action. Release verification and deployment evidence are recorded
+in `openspec/changes/router-settings-control/cloud-verification.md`.
+
 - Go regression tests plus disposable OpenWrt rpcd staging, independent timed
   rollback, scoped restart recovery and guest firewall compilation.
 - Authenticated PostgreSQL/MQTT integration: account scoping, non-retention,

@@ -56,7 +56,7 @@ function hasUnsavedChanges() { return savedConfig && (Object.keys(changesFrom(sa
 function setStatus(text, tone = 'info') { el('statusBox').hidden = !text; el('statusBox').setAttribute('text', text); el('statusBox').setAttribute('state', tone); }
 function updateChangeState() {
   const dirty = Boolean(hasUnsavedChanges());
-  el('saveConfig').disabled = !dirty || saving || !currentStatus?.writable || currentStatus.waiting || currentStatus.report?.state === 'pendingConfirmation' && report.pendingUntil * 1000 > Date.now();
+  el('saveConfig').disabled = !dirty || saving || !currentStatus?.writable || currentStatus.waiting || currentStatus.report?.state === 'pendingConfirmation' && currentStatus.report.pendingUntil * 1000 > Date.now();
   el('discardChanges').disabled = !dirty || saving;
   el('changeState').textContent = saving ? 'Anfrage wird gesendet …' : dirty ? 'Ungespeicherte Änderungen' : 'Keine ungespeicherten Änderungen';
   el('guestFields').hidden = !el('guestNetwork').checked;
