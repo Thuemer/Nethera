@@ -59,3 +59,10 @@
 - [x] 10.1 Start optional capacity-first download at the configured ceiling, accelerate recovery and ignore idle-only latency for reductions.
 - [x] 10.2 Verify spare-capacity access for normal/preferred traffic, contention, idle recovery and unchanged original router settings; document inconsistent priority result rather than declaring universal acceptance.
 - [x] 10.3 Document limits, deliver source and retain physical-device acceptance separately.
+
+
+## 11. Isolated network acceptance lab
+
+- [x] 11.1 Build a reproducible Linux namespace topology with an upstream bottleneck, two independent clients and production-generated rules/controller config.
+- [x] 11.2 Measure both-normal baseline, manual reference, both priority directions and changing 10/60/300 Mbit/s capacity; detect probe-blind congestion and spare-capacity regressions.
+- [x] 11.3 Correct only behavior supported by lab failures, re-run the acceptance matrix and document remaining physical-device limits before delivery.

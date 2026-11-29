@@ -20,6 +20,7 @@ const adaptiveOwner = "# Nethera priority adaptive controller"
 
 type priorityAdaptiveConfig struct {
 	Enabled          bool     `json:"enabled"`
+	ProbeTransport   string   `json:"probeTransport,omitempty"`
 	CapacityFirst    bool     `json:"capacityFirst,omitempty"`
 	MinDownloadKbit  int      `json:"minDownloadKbit"`
 	BaseDownloadKbit int      `json:"baseDownloadKbit"`
@@ -65,15 +66,23 @@ func (p priorityAdaptiveConfig) initialRate(maximum int) int {
 	return p.BaseDownloadKbit
 }
 func (p priorityAdaptiveConfig) validate(maximum int) error {
+	if p.ProbeTransport != "" && p.ProbeTransport != "icmp" && p.ProbeTransport != "tcp" {
+		return errors.New("unknown adaptive probe transport")
+	}
 	base := p.initialRate(maximum)
 	if p.MinDownloadKbit < 128 || p.MinDownloadKbit > base || base > maximum || maximum > 1000000 || len(p.Reflectors) < 2 || len(p.Reflectors) > 6 {
 		return errors.New("invalid adaptive min/base/maximum or reflectors")
 	}
+	seen := map[string]bool{}
 	for _, s := range p.Reflectors {
 		ip := net.ParseIP(s)
 		if ip == nil || ip.To4() == nil || !ip.IsGlobalUnicast() || ip.IsPrivate() || ip.IsLoopback() {
 			return errors.New("adaptive reflectors must be public IPv4 addresses")
 		}
+		if seen[ip.String()] {
+			return errors.New("adaptive reflectors must be distinct")
+		}
+		seen[ip.String()] = true
 	}
 	return nil
 }
@@ -138,10 +147,13 @@ func renderAdaptive(p priorityAdaptiveConfig, b priorityBandwidth, wan, lan stri
 	out.WriteString(")\nrandomize_reflectors=0\n")
 	fmt.Fprintf(&out, "no_pingers=%d\nreflector_ping_interval_s=0.3\nping_extra_args='-I %s'\n", min(3, len(p.Reflectors)), wan)
 	out.WriteString("enable_sleep_function=0\nconnection_active_thr_kbps=1000\ndebug=0\nlog_to_file=1\nlog_file_max_size_KB=128\nlog_file_max_time_mins=5\nlog_file_path_override='/var/run/nethera-priority'\noutput_cake_changes=1\noutput_summary_stats=0\noutput_load_stats=0\noutput_processing_stats=0\noutput_reflector_stats=0\n")
+	if p.ProbeTransport == "tcp" {
+		out.WriteString("ping_prefix_string='/usr/bin/nethera-priority --priority-tcp-probe'\n")
+	}
 	if p.CapacityFirst {
 		// Start open, probe available capacity quickly and recover from transient
 		// reductions instead of returning to an arbitrary low commissioning rate.
-		out.WriteString("shaper_rate_adjust_up_load_high=1.10\nshaper_rate_adjust_down_load_low=1.00\nshaper_rate_adjust_up_load_low=1.20\ndl_owd_delta_thr_ms=10.0\ndl_avg_owd_delta_thr_ms=30.0\n")
+		out.WriteString("nethera_capacity_first=1\nshaper_rate_max_adjust_down_bufferbloat=0.90\nshaper_rate_adjust_up_load_high=1.10\nshaper_rate_adjust_down_load_low=1.00\nshaper_rate_adjust_up_load_low=1.20\ndl_owd_delta_thr_ms=10.0\ndl_avg_owd_delta_thr_ms=30.0\n")
 	}
 	return []byte(out.String()), nil
 }

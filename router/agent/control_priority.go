@@ -256,6 +256,10 @@ func (w priorityWorker) reconcile(c priorityControl) priorityStatus {
 	if w.adaptive != nil {
 		if p, e := w.adaptive.plan(c, bandwidth); e == nil && p != nil {
 			result.Bandwidth.Adaptive = true
+			result.Bandwidth.ProbeTransport = p.ProbeTransport
+			if result.Bandwidth.ProbeTransport == "" {
+				result.Bandwidth.ProbeTransport = "icmp"
+			}
 			result.Bandwidth.MinDownloadKbit = p.MinDownloadKbit
 			if devices, _, e := w.discover(); e == nil && len(devices) > 1 {
 				result.Bandwidth.CurrentDownloadKbit, _ = w.cakeRateReadback(devices[1], p.MinDownloadKbit, bandwidth.DownloadKbit, true)

@@ -19,19 +19,20 @@ end = text.index('set_shaper_rate "dl"', start)
 DECISION = text[start:end]
 
 
-def transition(rate, achieved, delayed=False, load='low', ceiling=1000000, rounds=1):
+def transition(rate, achieved, delayed=False, load='low', ceiling=1000000, rounds=1, capacity_first=False, acquired=True):
     setup = r'''
 set -u
-declare -A achieved_rate_kbps shaper_rate_kbps base_shaper_rate_kbps
+declare -A nethera_capacity_acquired achieved_rate_kbps shaper_rate_kbps base_shaper_rate_kbps
  declare -A min_shaper_rate_kbps max_shaper_rate_kbps bufferbloat_detected
  declare -A compensated_owd_delta_thr_us compensated_avg_owd_delta_thr_us avg_owd_delta_us
  declare -A t_last_bufferbloat_us t_last_decay_us achieved_rate_updated load_condition
+ nethera_capacity_first=0
  connection_active_thr_kbps=1000
  bufferbloat_refractory_period_us=300000 decay_refractory_period_us=1000000
  shaper_rate_min_adjust_down_bufferbloat=990 shaper_rate_max_adjust_down_bufferbloat=750
  shaper_rate_adjust_up_load_high=1100 shaper_rate_adjust_down_load_low=1000 shaper_rate_adjust_up_load_low=1200
  for d in dl ul; do
- achieved_rate_kbps[$d]=0; shaper_rate_kbps[$d]=10000; base_shaper_rate_kbps[$d]=10000
+ nethera_capacity_acquired[$d]=1; achieved_rate_kbps[$d]=0; shaper_rate_kbps[$d]=10000; base_shaper_rate_kbps[$d]=10000
  min_shaper_rate_kbps[$d]=1000; max_shaper_rate_kbps[$d]=10000
  bufferbloat_detected[$d]=0; compensated_owd_delta_thr_us[$d]=30000
  compensated_avg_owd_delta_thr_us[$d]=60000; avg_owd_delta_us[$d]=60000
@@ -40,7 +41,10 @@ declare -A achieved_rate_kbps shaper_rate_kbps base_shaper_rate_kbps
  ul_rate_load_condition=idle
  log_msg(){ printf '%s\n' "$*" >&2; exit 1; }
 '''
+    if capacity_first:
+        setup += '\nnethera_capacity_first=1; shaper_rate_max_adjust_down_bufferbloat=900\n'
     setup += f'''
+nethera_capacity_acquired[dl]={int(acquired)}
 shaper_rate_kbps[dl]={rate}; achieved_rate_kbps[dl]={achieved}
 base_shaper_rate_kbps[dl]={ceiling}; max_shaper_rate_kbps[dl]={ceiling}
 bufferbloat_detected[dl]={int(delayed)}; dl_rate_load_condition={load}
@@ -56,6 +60,20 @@ for ((n=1;n<={rounds};n++)); do
 
 
 class AdaptivePolicyTest(unittest.TestCase):
+    def test_capacity_acquisition_does_not_crawl_from_port_ceiling(self):
+        self.assertEqual(transition(1000000, 60000, True, capacity_first=True), 66000)
+        self.assertEqual(transition(66000, 60000, True, capacity_first=True), 59400)
+        self.assertEqual(transition(9000, 4000, True, capacity_first=True), 8100)
+        self.assertEqual(transition(1000000, 300000, True, capacity_first=True, acquired=False), 330000)
+        self.assertEqual(transition(1000000, 300000, True, capacity_first=True), 900000)
+        # No measured active congestion means no delivery-based cap.
+        self.assertEqual(transition(1000000, 60000, False, capacity_first=True), 1000000)
+        self.assertEqual(transition(300000, 999, True, capacity_first=True), 360000)
+
+    def test_clear_loaded_connection_can_rediscover_higher_capacity(self):
+        self.assertEqual(transition(10000, 9500, load='high', rounds=2, capacity_first=True), 13750)
+        self.assertEqual(transition(10000, 9500, load='high', rounds=2), 12100)
+
     def test_idle_jitter_cannot_reduce_rate(self):
         self.assertEqual(transition(300000, 0, True), 360000)
         self.assertEqual(transition(300000, 999, True), 360000)

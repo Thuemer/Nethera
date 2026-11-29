@@ -1,0 +1,110 @@
+[
+  {
+    "kernel": "6.12.118+deb13-arm64",
+    "streamsPerClient": 4,
+    "measuredSeconds": 60,
+    "warmupSeconds": 5,
+    "productionFixtureSha256": "a604264f9dd3c6aba2b9f9f56f255c145a80c54735220d72458e6c51333687fc",
+    "vendorScriptSha256": "29c6009b0606ce5093dac509526aa545062a9ec4100a38672313fbabe13ec941",
+    "mode": "adaptive",
+    "probeBypass": true,
+    "probeTransport": "tcp",
+    "probeBinarySha256": "9a7bbb8d12a5be50246f8da7c3f35d0fc6dcb4d31c0c042b2cab07f7e700f445",
+    "capacityMbps": 60,
+    "preferred": "a",
+    "clients": [
+      "a",
+      "b"
+    ],
+    "receivedMbps": {
+      "a": 52.36007827110227,
+      "b": 29.290436753521636
+    },
+    "aggregateMbps": 81.6505150246239,
+    "seconds": 65.3032668220003,
+    "pingMeanMs": 10.10432098765432,
+    "pingMaxMs": 10.8,
+    "preferredRatio": 1.7876168495441411,
+    "normalShare": 0.3587293570002384,
+    "capacityTimeline": [
+      {
+        "seconds": 0,
+        "capacityMbps": 60
+      },
+      {
+        "seconds": 20.005847722999533,
+        "capacityMbps": 10
+      },
+      {
+        "seconds": 35.01922183199986,
+        "capacityMbps": 300
+      },
+      {
+        "seconds": 50.00306387799992,
+        "capacityMbps": 60
+      }
+    ],
+    "phases": [
+      {
+        "capacityMbps": 60,
+        "start": 5,
+        "end": 20.005847722999533,
+        "wireReceivedMbps": {
+          "a": 39.637519758179614,
+          "b": 18.07888008428662
+        },
+        "aggregateWireMbps": 57.71639984246623,
+        "preferredRatio": 2.19247650149695
+      },
+      {
+        "capacityMbps": 10,
+        "start": 23.005847722999533,
+        "end": 35.01922183199986,
+        "wireReceivedMbps": {
+          "a": 6.587721787413935,
+          "b": 2.305204040036173
+        },
+        "aggregateWireMbps": 8.892925827450108,
+        "preferredRatio": 2.8577608198667575
+      },
+      {
+        "capacityMbps": 300,
+        "start": 38.01922183199986,
+        "end": 50.00306387799992,
+        "wireReceivedMbps": {
+          "a": 165.6476635882114,
+          "b": 106.78566705391536
+        },
+        "aggregateWireMbps": 272.43333064212675,
+        "preferredRatio": 1.5512162648623715
+      },
+      {
+        "capacityMbps": 60,
+        "start": 53.00306387799992,
+        "end": 65.3032668220003,
+        "wireReceivedMbps": {
+          "a": 39.84622962525382,
+          "b": 18.134772978117713
+        },
+        "aggregateWireMbps": 57.981002603371536,
+        "preferredRatio": 2.1972279263343517
+      }
+    ],
+    "observedRateMinMbps": 7.471,
+    "observedRateMaxMbps": 1000.0,
+    "backloggedSamples": 57,
+    "baselineUtilization": null,
+    "checks": {
+      "validTiming": true,
+      "phase0UtilizationAtLeast85Percent": true,
+      "phase0PriorityRatioAtLeast1p5": true,
+      "phase1UtilizationAtLeast85Percent": true,
+      "phase1PriorityRatioAtLeast1p5": true,
+      "phase2UtilizationAtLeast85Percent": true,
+      "phase2PriorityRatioAtLeast1p5": true,
+      "phase3UtilizationAtLeast85Percent": true,
+      "phase3PriorityRatioAtLeast1p5": true
+    },
+    "passed": true
+  }
+]

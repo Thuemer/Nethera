@@ -212,3 +212,6 @@ connection_stall_thr_kbps=10
 global_ping_response_timeout_s=10.0 # timeout to set shaper rates to min on no ping response whatsoever (seconds)
 
 if_up_check_interval_s=10.0 # time to wait before re-checking if rx/tx bytes files exist (e.g. from boot state or sleep recovery)
+
+# Nethera opt-in: accelerate initial acquisition only with congestion evidence.
+nethera_capacity_first=0

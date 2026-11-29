@@ -1030,7 +1030,8 @@ printf -v decay_refractory_period_us %.0f "${decay_refractory_period_ms}e3"
 
 printf -v stall_detection_timeout_s %.1f "${stall_detection_timeout_us}"
 
-declare -A achieved_rate_kbps \
+declare -A nethera_capacity_acquired \
+achieved_rate_kbps \
 achieved_rate_updated \
 bufferbloat_detected \
 load_percent \
@@ -1053,6 +1054,8 @@ ul_owd_baselines_us \
 dl_owd_delta_ewmas_us \
 ul_owd_delta_ewmas_us \
 last_timestamp_reflectors_us
+
+nethera_capacity_acquired[dl]=0 nethera_capacity_acquired[ul]=0
 
 base_shaper_rate_kbps[dl]=${base_dl_shaper_rate_kbps} base_shaper_rate_kbps[ul]=${base_ul_shaper_rate_kbps} \
 min_shaper_rate_kbps[dl]=${min_dl_shaper_rate_kbps} min_shaper_rate_kbps[ul]=${min_ul_shaper_rate_kbps} \
@@ -1427,14 +1430,37 @@ do
 									t_last_bufferbloat_us[${direction}]=t_start_us,
 									t_last_decay_us[${direction}]=t_start_us
 								))
+								# A distant configured ceiling is not measured capacity. On
+								# confirmed active-load delay, acquire from actual delivery
+								# before fine adjustment; do not crawl down from 1 Gbit/s.
+								# After initial acquisition, require a large mismatch:
+								# normal TCP/AQM
+								# variations under our own shaper must not feed a spiral.
+								if (( nethera_capacity_first && achieved_rate_kbps[${direction}] >= connection_active_thr_kbps && (nethera_capacity_acquired[${direction}] == 0 || shaper_rate_kbps[${direction}] > 4*achieved_rate_kbps[${direction}]) ))
+								then
+									((
+										nethera_capacity_acquired[${direction}]=1,
+										nethera_delivery_ceiling=achieved_rate_kbps[${direction}]*110/100,
+										nethera_delivery_ceiling < shaper_rate_kbps[${direction}] && (shaper_rate_kbps[${direction}]=nethera_delivery_ceiling)
+									))
+								fi
 							fi
 							;;
 						# high load, so increase rate providing not inside bufferbloat refractory period
 						*high*)
 							if (( achieved_rate_updated[${direction}] && t_start_us > (t_last_bufferbloat_us[${direction}]+bufferbloat_refractory_period_us) ))
 							then
+								# After sustained clear, high-load operation, probe a
+								# capacity increase faster. Near recent congestion retain
+								# the conservative ordinary gain to avoid hunting.
+								if (( nethera_capacity_first && t_start_us > t_last_bufferbloat_us[${direction}]+2000000 ))
+								then
+									nethera_up_gain=1250
+								else
+									nethera_up_gain=${shaper_rate_adjust_up_load_high}
+								fi
 								((
-									shaper_rate_kbps[${direction}]=(shaper_rate_kbps[${direction}]*shaper_rate_adjust_up_load_high)/1000,
+									shaper_rate_kbps[${direction}]=(shaper_rate_kbps[${direction}]*nethera_up_gain)/1000,
 									achieved_rate_updated[${direction}]=0,
 									t_last_decay_us[${direction}]=t_start_us
 								))

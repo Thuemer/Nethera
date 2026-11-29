@@ -53,3 +53,22 @@ An enabled local capacity-first profile SHALL start at its configured download c
 #### Scenario: Idle reflector delay
 - **WHEN** only reflector latency is elevated and download is below the configured activity threshold
 - **THEN** that observation alone does not reduce the download shaper
+
+
+### Requirement: WAN-bound TCP latency probes
+The locally configured TCP probe mode SHALL bind the discovered WAN interface, connect only to validated reflector IPv4 addresses on fixed port 443, send no application payload, and produce fresh controller samples only on successful connections. Manual bandwidth configuration SHALL continue to override local adaptation.
+#### Scenario: Failed TCP reflection
+- **WHEN** no TCP reflector can be reached
+- **THEN** the controller receives no fabricated success and freshness checks cannot confirm active adaptation indefinitely
+#### Scenario: Separate helper lifecycle
+- **WHEN** the controller is stopped or a live diagnostic pauses the priority worker
+- **THEN** helper termination and worker PID selection are handled independently without stopping unrelated services
+
+### Requirement: Isolated network regression evidence
+The test lab SHALL place the simulated bottleneck before the router, use production-generated queue and device rules, withhold actual ISP capacity from the adaptive controller, and retain receiver measurements and failed comparisons.
+#### Scenario: ICMP treated differently from data
+- **WHEN** the emulated ISP gives ICMP a fast queue while TCP competes at the bottleneck
+- **THEN** the test reports whether the selected probe mode still protects the preferred client without starving normal traffic or silently accepting missing baselines
+#### Scenario: Simulated success
+- **WHEN** isolated capacity, preference-swap and recovery checks pass
+- **THEN** the report distinguishes simulation from physical-device acceptance and does not claim exact universal throughput

@@ -166,7 +166,7 @@ func TestCapacityFirstUsesCeilingAndFastRecovery(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, setting := range []string{fmt.Sprintf("base_dl_shaper_rate_kbps=%d\n", maximum), "shaper_rate_adjust_up_load_high=1.10\n", "shaper_rate_adjust_up_load_low=1.20\n", "shaper_rate_adjust_down_load_low=1.00\n", "dl_owd_delta_thr_ms=10.0\n", "dl_avg_owd_delta_thr_ms=30.0\n"} {
+		for _, setting := range []string{fmt.Sprintf("base_dl_shaper_rate_kbps=%d\n", maximum), "shaper_rate_adjust_up_load_high=1.10\n", "shaper_rate_adjust_up_load_low=1.20\n", "shaper_rate_adjust_down_load_low=1.00\n", "dl_owd_delta_thr_ms=10.0\n", "dl_avg_owd_delta_thr_ms=30.0\n", "nethera_capacity_first=1\n", "shaper_rate_max_adjust_down_bufferbloat=0.90\n"} {
 			if !strings.Contains(string(cfg), setting) {
 				t.Fatal("missing capacity policy", maximum, setting)
 			}

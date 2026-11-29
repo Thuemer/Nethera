@@ -21,6 +21,7 @@ type priorityBandwidthReport struct {
 	priorityBandwidth
 	Source              string `json:"source"`
 	Active              bool   `json:"active"`
+	ProbeTransport      string `json:"probeTransport,omitempty"`
 	Adaptive            bool   `json:"adaptive,omitempty"`
 	CurrentDownloadKbit int    `json:"currentDownloadKbit,omitempty"`
 	MinDownloadKbit     int    `json:"minDownloadKbit,omitempty"`

@@ -1,0 +1,126 @@
+[
+  {
+    "kernel": "6.12.118+deb13-arm64",
+    "streamsPerClient": 4,
+    "measuredSeconds": 60,
+    "warmupSeconds": 5,
+    "productionFixtureSha256": "a604264f9dd3c6aba2b9f9f56f255c145a80c54735220d72458e6c51333687fc",
+    "vendorScriptSha256": "29c6009b0606ce5093dac509526aa545062a9ec4100a38672313fbabe13ec941",
+    "mode": "normal",
+    "probeBypass": true,
+    "probeTransport": "tcp",
+    "probeBinarySha256": "9a7bbb8d12a5be50246f8da7c3f35d0fc6dcb4d31c0c042b2cab07f7e700f445",
+    "capacityMbps": 300,
+    "preferred": "a",
+    "clients": [
+      "a",
+      "b"
+    ],
+    "receivedMbps": {
+      "a": 147.58706216086253,
+      "b": 139.3031497927819
+    },
+    "aggregateMbps": 286.89021195364444,
+    "seconds": 65.3666822339992,
+    "pingMeanMs": 10.002153846153846,
+    "pingMaxMs": 10.5,
+    "preferred5sMinRatio": 0.8857973547045885,
+    "normal5sMinShare": 0.42314260664081565,
+    "preferredRatio": 1.0594667987077335,
+    "normalShare": 0.48556257407377296,
+    "baselineUtilization": 1.0,
+    "checks": {
+      "validTiming": true,
+      "baselineReaches85PercentOfLink": true
+    },
+    "passed": true
+  },
+  {
+    "kernel": "6.12.118+deb13-arm64",
+    "streamsPerClient": 4,
+    "measuredSeconds": 60,
+    "warmupSeconds": 5,
+    "productionFixtureSha256": "a604264f9dd3c6aba2b9f9f56f255c145a80c54735220d72458e6c51333687fc",
+    "vendorScriptSha256": "29c6009b0606ce5093dac509526aa545062a9ec4100a38672313fbabe13ec941",
+    "mode": "adaptive",
+    "probeBypass": true,
+    "probeTransport": "tcp",
+    "probeBinarySha256": "9a7bbb8d12a5be50246f8da7c3f35d0fc6dcb4d31c0c042b2cab07f7e700f445",
+    "capacityMbps": 300,
+    "preferred": "a",
+    "clients": [
+      "a",
+      "b"
+    ],
+    "receivedMbps": {
+      "a": 197.35631518707982,
+      "b": 86.7871851067123
+    },
+    "aggregateMbps": 284.1435002937921,
+    "seconds": 65.27052347000063,
+    "pingMeanMs": 10.092,
+    "pingMaxMs": 22.2,
+    "preferred5sMinRatio": 1.608755311614731,
+    "normal5sMinShare": 0.20939384803153419,
+    "preferredRatio": 2.2740259975526715,
+    "normalShare": 0.3054343492530292,
+    "observedRateMinMbps": 250.53,
+    "observedRateMaxMbps": 1000.0,
+    "backloggedSamples": 19,
+    "baselineUtilization": 0.990425913658232,
+    "checks": {
+      "validTiming": true,
+      "aggregateAtLeast85PercentOfBaseline": true,
+      "bothPriorityDirectionsMeasured": true,
+      "preferredRatioAtLeast1p5": true,
+      "normalShareAtLeast5Percent": true,
+      "preferredEvery5sWindowAtLeastEqual": true,
+      "normalEvery5sWindowAtLeast5Percent": true
+    },
+    "passed": true
+  },
+  {
+    "kernel": "6.12.118+deb13-arm64",
+    "streamsPerClient": 4,
+    "measuredSeconds": 60,
+    "warmupSeconds": 5,
+    "productionFixtureSha256": "a604264f9dd3c6aba2b9f9f56f255c145a80c54735220d72458e6c51333687fc",
+    "vendorScriptSha256": "29c6009b0606ce5093dac509526aa545062a9ec4100a38672313fbabe13ec941",
+    "mode": "adaptive",
+    "probeBypass": true,
+    "probeTransport": "tcp",
+    "probeBinarySha256": "9a7bbb8d12a5be50246f8da7c3f35d0fc6dcb4d31c0c042b2cab07f7e700f445",
+    "capacityMbps": 300,
+    "preferred": "b",
+    "clients": [
+      "a",
+      "b"
+    ],
+    "receivedMbps": {
+      "a": 93.77675292828876,
+      "b": 191.67666750326458
+    },
+    "aggregateMbps": 285.45342043155335,
+    "seconds": 65.25758439600031,
+    "pingMeanMs": 10.047692307692307,
+    "pingMaxMs": 10.4,
+    "preferred5sMinRatio": 1.382562243632548,
+    "normal5sMinShare": 0.24484427949007587,
+    "preferredRatio": 2.043967844033159,
+    "normalShare": 0.328518582073795,
+    "observedRateMinMbps": 243.446,
+    "observedRateMaxMbps": 1000.0,
+    "backloggedSamples": 18,
+    "baselineUtilization": 0.9949918419582636,
+    "checks": {
+      "validTiming": true,
+      "aggregateAtLeast85PercentOfBaseline": true,
+      "bothPriorityDirectionsMeasured": true,
+      "preferredRatioAtLeast1p5": true,
+      "normalShareAtLeast5Percent": true,
+      "preferredEvery5sWindowAtLeastEqual": true,
+      "normalEvery5sWindowAtLeast5Percent": true
+    },
+    "passed": true
+  }
+]

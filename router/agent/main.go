@@ -21,6 +21,7 @@ import (
 var version = "dev"
 
 func main() {
+	priorityTCPProbe := flag.Bool("priority-tcp-probe", false, "run WAN-bound TCP latency probes for the priority controller")
 	priorityOnly := flag.Bool("priority-only", false, "run independent priority worker, without DNS control")
 	priorityApply := flag.String("priority-apply", "", "apply a checked priority JSON file once")
 	priorityRemove := flag.Bool("priority-remove", false, "remove only priority-owned rules and queues")
@@ -33,6 +34,14 @@ func main() {
 		return
 	}
 
+	if *priorityTCPProbe {
+		// Like fping, this stateless helper must stop immediately on SIGTERM,
+		// including when its parent is no longer draining the output pipe.
+		if err := tcpProbeCommand(context.Background(), flag.Args(), os.Stdout); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if *priorityRemove {
 		if err := newPriorityWorker().cleanup(); err != nil {
 			log.Fatal(err)

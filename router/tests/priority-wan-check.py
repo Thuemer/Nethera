@@ -18,10 +18,25 @@ import urllib.parse
 
 
 
+def _priority_worker_pid():
+    # TCP probe helpers use the same executable. Read only procd's worker PID;
+    # never pause every matching process or print the service environment.
+    return 'p=$(ubus call service list \'{"name":"nethera-priority"}\' | jsonfilter -e \'@["nethera-priority"].instances.*.pid\')'
+
+
+def _priority_restore():
+    # Reconcile while paused, then always resume even if reconciliation fails.
+    # This avoids racing the worker's pending periodic refresh on owned tables.
+    return (_priority_worker_pid() + '; case "$p" in \'\'|*[!0-9]*) exit 1;; esac; '
+            '_nethera_restore_rc=0; '
+            '/usr/bin/nethera-priority --priority-apply /etc/nethera-priority.json || _nethera_restore_rc=$?; '
+            'kill -CONT "$p"; (exit "$_nethera_restore_rc")')
+
+
 def _watchdog_setup(marker, restore, delay):
     # BusyBox installations may lack nohup. Ignore HUP before forking and
     # detach every standard descriptor so this survives the SSH disconnect.
-    return (f'p=$(pidof nethera-priority); [ -n "$p" ] || exit 1; touch {marker}; '
+    return (_priority_worker_pid() + f'; case "$p" in \'\'|*[!0-9]*) exit 1;; esac; touch {marker}; '
             f"trap '' HUP; (sleep {delay}; if [ -f {marker} ]; then "
             f'{restore}; rm {marker}; fi) >{marker}.log 2>&1 </dev/null & '
             'kill -STOP "$p"')
@@ -72,8 +87,7 @@ def main():
     for s in holders:
         s.close()
     marker = '/tmp/nethera-wan-check-' + uuid.uuid4().hex
-    restore = ('p=$(pidof nethera-priority); if [ -n "$p" ]; then kill -CONT "$p"; fi; '
-               '/usr/bin/nethera-priority --priority-apply /etc/nethera-priority.json')
+    restore = _priority_restore()
     setup = _watchdog_setup(marker, restore, args.seconds + 35)
     remote(setup)
     try:

@@ -1,0 +1,182 @@
+[
+  {
+    "kernel": "6.12.118+deb13-arm64",
+    "streamsPerClient": 4,
+    "measuredSeconds": 15,
+    "warmupSeconds": 5,
+    "productionFixtureSha256": "a604264f9dd3c6aba2b9f9f56f255c145a80c54735220d72458e6c51333687fc",
+    "vendorScriptSha256": "29c6009b0606ce5093dac509526aa545062a9ec4100a38672313fbabe13ec941",
+    "mode": "normal",
+    "probeBypass": true,
+    "probeTransport": "tcp",
+    "probeBinarySha256": "9a7bbb8d12a5be50246f8da7c3f35d0fc6dcb4d31c0c042b2cab07f7e700f445",
+    "capacityMbps": 300,
+    "preferred": "a",
+    "clients": [
+      "a",
+      "b"
+    ],
+    "receivedMbps": {
+      "a": 209.22552977248571,
+      "b": 72.07131653458815
+    },
+    "aggregateMbps": 281.29684630707385,
+    "seconds": 20.353618264000033,
+    "pingMeanMs": 10.300999999999998,
+    "pingMaxMs": 25.0,
+    "preferredRatio": 2.9030346583453226,
+    "normalShare": 0.25621089422350823,
+    "baselineUtilization": 1.0,
+    "checks": {
+      "validTiming": true,
+      "baselineReaches85PercentOfLink": true
+    },
+    "passed": true
+  },
+  {
+    "kernel": "6.12.118+deb13-arm64",
+    "streamsPerClient": 4,
+    "measuredSeconds": 15,
+    "warmupSeconds": 5,
+    "productionFixtureSha256": "a604264f9dd3c6aba2b9f9f56f255c145a80c54735220d72458e6c51333687fc",
+    "vendorScriptSha256": "29c6009b0606ce5093dac509526aa545062a9ec4100a38672313fbabe13ec941",
+    "mode": "adaptive",
+    "probeBypass": true,
+    "probeTransport": "tcp",
+    "probeBinarySha256": "9a7bbb8d12a5be50246f8da7c3f35d0fc6dcb4d31c0c042b2cab07f7e700f445",
+    "capacityMbps": 300,
+    "preferred": "a",
+    "clients": [
+      "a",
+      "b"
+    ],
+    "receivedMbps": {
+      "a": 168.75036968232286,
+      "b": 109.89086003874536
+    },
+    "aggregateMbps": 278.6412297210682,
+    "seconds": 20.281007024000246,
+    "pingMeanMs": 10.067676767676767,
+    "pingMaxMs": 11.0,
+    "preferredRatio": 1.535617881440047,
+    "normalShare": 0.3943811909987291,
+    "observedRateMinMbps": 252.019,
+    "observedRateMaxMbps": 1000.0,
+    "backloggedSamples": 6,
+    "baselineUtilization": 0.9905593801677155,
+    "checks": {
+      "validTiming": true,
+      "aggregateAtLeast85PercentOfBaseline": true,
+      "bothPriorityDirectionsMeasured": true,
+      "preferredRatioAtLeast1p5": true,
+      "normalShareAtLeast5Percent": true
+    },
+    "passed": true
+  },
+  {
+    "kernel": "6.12.118+deb13-arm64",
+    "streamsPerClient": 4,
+    "measuredSeconds": 15,
+    "warmupSeconds": 5,
+    "productionFixtureSha256": "a604264f9dd3c6aba2b9f9f56f255c145a80c54735220d72458e6c51333687fc",
+    "vendorScriptSha256": "29c6009b0606ce5093dac509526aa545062a9ec4100a38672313fbabe13ec941",
+    "mode": "adaptive",
+    "probeBypass": true,
+    "probeTransport": "tcp",
+    "probeBinarySha256": "9a7bbb8d12a5be50246f8da7c3f35d0fc6dcb4d31c0c042b2cab07f7e700f445",
+    "capacityMbps": 300,
+    "preferred": "b",
+    "clients": [
+      "a",
+      "b"
+    ],
+    "receivedMbps": {
+      "a": 93.80740879004695,
+      "b": 167.00340467075227
+    },
+    "aggregateMbps": 260.81081346079924,
+    "seconds": 20.237825055999565,
+    "pingMeanMs": 10.055,
+    "pingMaxMs": 10.7,
+    "preferredRatio": 1.7802794771202708,
+    "normalShare": 0.3596760714990313,
+    "observedRateMinMbps": 129.333,
+    "observedRateMaxMbps": 1000.0,
+    "backloggedSamples": 10,
+    "baselineUtilization": 0.9271729025219454,
+    "checks": {
+      "validTiming": true,
+      "aggregateAtLeast85PercentOfBaseline": true,
+      "bothPriorityDirectionsMeasured": true,
+      "preferredRatioAtLeast1p5": true,
+      "normalShareAtLeast5Percent": true
+    },
+    "passed": true
+  },
+  {
+    "kernel": "6.12.118+deb13-arm64",
+    "streamsPerClient": 4,
+    "measuredSeconds": 15,
+    "warmupSeconds": 5,
+    "productionFixtureSha256": "a604264f9dd3c6aba2b9f9f56f255c145a80c54735220d72458e6c51333687fc",
+    "vendorScriptSha256": "29c6009b0606ce5093dac509526aa545062a9ec4100a38672313fbabe13ec941",
+    "mode": "adaptive",
+    "probeBypass": true,
+    "probeTransport": "tcp",
+    "probeBinarySha256": "9a7bbb8d12a5be50246f8da7c3f35d0fc6dcb4d31c0c042b2cab07f7e700f445",
+    "capacityMbps": 300,
+    "preferred": "a",
+    "clients": [
+      "a"
+    ],
+    "receivedMbps": {
+      "a": 280.1081642447569
+    },
+    "aggregateMbps": 280.1081642447569,
+    "seconds": 20.236408016000496,
+    "pingMeanMs": 10.071,
+    "pingMaxMs": 11.4,
+    "observedRateMinMbps": 258.382,
+    "observedRateMaxMbps": 1000.0,
+    "backloggedSamples": 4,
+    "baselineUtilization": 0.9957742787453104,
+    "checks": {
+      "validTiming": true,
+      "aggregateAtLeast85PercentOfBaseline": true
+    },
+    "passed": true
+  },
+  {
+    "kernel": "6.12.118+deb13-arm64",
+    "streamsPerClient": 4,
+    "measuredSeconds": 15,
+    "warmupSeconds": 5,
+    "productionFixtureSha256": "a604264f9dd3c6aba2b9f9f56f255c145a80c54735220d72458e6c51333687fc",
+    "vendorScriptSha256": "29c6009b0606ce5093dac509526aa545062a9ec4100a38672313fbabe13ec941",
+    "mode": "adaptive",
+    "probeBypass": true,
+    "probeTransport": "tcp",
+    "probeBinarySha256": "9a7bbb8d12a5be50246f8da7c3f35d0fc6dcb4d31c0c042b2cab07f7e700f445",
+    "capacityMbps": 300,
+    "preferred": "a",
+    "clients": [
+      "b"
+    ],
+    "receivedMbps": {
+      "b": 284.82886419661554
+    },
+    "aggregateMbps": 284.82886419661554,
+    "seconds": 20.25402708599995,
+    "pingMeanMs": 10.043,
+    "pingMaxMs": 10.3,
+    "observedRateMinMbps": 252.178,
+    "observedRateMaxMbps": 1000.0,
+    "backloggedSamples": 4,
+    "baselineUtilization": 1.012556194411387,
+    "checks": {
+      "validTiming": true,
+      "aggregateAtLeast85PercentOfBaseline": true
+    },
+    "passed": true
+  }
+]
