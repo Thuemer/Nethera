@@ -27,6 +27,7 @@ var settingsHostname = regexp.MustCompile(`^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-z
 type settingsWiFiChange struct {
 	Section  string  `json:"section"`
 	SSID     *string `json:"ssid,omitempty"`
+	Hidden   *bool   `json:"hidden,omitempty"`
 	Password *string `json:"password,omitempty"`
 }
 type settingsChanges struct {
@@ -61,6 +62,7 @@ type settingsWiFi struct {
 	Radio      string `json:"radio"`
 	Encryption string `json:"encryption"`
 	Active     bool   `json:"active"`
+	Hidden     bool   `json:"hidden"`
 }
 type settingsMetrics struct {
 	Load          float64 `json:"load"`
@@ -69,6 +71,13 @@ type settingsMetrics struct {
 }
 type settingsValues struct {
 	RouterName      string           `json:"routerName"`
+	Model           string           `json:"model"`
+	Kernel          string           `json:"kernel"`
+	WANIP           string           `json:"wanIp"`
+	WANProtocol     string           `json:"wanProtocol"`
+	WANUp           *bool            `json:"wanUp,omitempty"`
+	DHCPEnabled     *bool            `json:"dhcpEnabled,omitempty"`
+	DHCPLease       string           `json:"dhcpLease"`
 	Mode            string           `json:"mode"`
 	Updates         bool             `json:"updates"`
 	LanIP           string           `json:"lanIp"`
@@ -201,7 +210,7 @@ func (c settingsChanges) validate() error {
 	}
 	seen := map[string]bool{}
 	for _, wifi := range c.WiFi {
-		if !settingsName.MatchString(wifi.Section) || seen[wifi.Section] || (wifi.SSID == nil && wifi.Password == nil) {
+		if !settingsName.MatchString(wifi.Section) || seen[wifi.Section] || (wifi.SSID == nil && wifi.Password == nil && wifi.Hidden == nil) {
 			return errors.New("invalid or duplicate WLAN section")
 		}
 		seen[wifi.Section] = true

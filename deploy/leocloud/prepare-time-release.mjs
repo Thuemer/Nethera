@@ -31,6 +31,7 @@ for (const path of ['src/main/java/at/htlleonding/telemetry/DeviceIngestor.java'
   put(`Backend/Nethera/${path}`, git('show', `${ingest}:Backend/Nethera/${path}`));
 }
 const files = [
+  'telemetry/DeviceIngestor.java',
   'boundary/DeviceManagementResource.java', 'model/ConnectedDevice.java', 'boundary/RouterSettingsResource.java', 'control/SettingsControlService.java', 'control/SettingsControlPublisher.java', 'control/SettingsCommandReady.java', 'model/RouterSettingsState.java',
   'boundary/PriorityBandwidthResource.java', 'control/PriorityControlService.java', 'control/PriorityDesiredState.java',
   'model/DevicePriority.java', 'model/PriorityControlState.java', 'model/PriorityBandwidthSettings.java',
@@ -43,6 +44,7 @@ const files = [
   'telemetry/TelemetryModeConfigInterceptor.java', 'telemetry/TimeIngestor.java', 'telemetry/TimeSample.java',
 ].map(path => `Backend/Nethera/src/main/java/at/htlleonding/${path}`);
 files.push(...[
+  'telemetry/DeviceIngestorTest.java',
   'control/DeviceNameTest.java', 'control/SettingsControlServiceTest.java', 'control/PriorityDesiredStateTest.java', 'control/PriorityControlServiceTest.java', 'control/PriorityMigrationTest.java',
   'control/TimeDesiredStateTest.java', 'control/TimeMigrationTest.java',
   'mqtt/RouterSettingsControlIT.java', 'mqtt/PriorityTimeControlIT.java', 'mqtt/TimeControlIT.java', 'mqtt/TimePayloadParserTest.java', 'mqtt/TelemetryMessageHandlerTest.java',

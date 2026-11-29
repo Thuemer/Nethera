@@ -208,7 +208,7 @@ async function deviceManagementRequest(id, method, body, action = 'name') {
       method,headers:{Accept:'application/json','Content-Type':'application/json',...await NetheraApi.getAuthHeader()},
       ...(body?{body:JSON.stringify(body)}:{})
     });
-    if(!response.ok)throw new Error(response.status===409?'Der Router ist nicht bereit oder das Gerät ist noch per LAN verbunden. Bitte aktuelle Verbindung prüfen.':'Geräteänderung konnte nicht gespeichert oder geladen werden.');
+    if(!response.ok)throw new Error(response.status===404?'Die Gerätefunktion oder das Gerät ist auf dem Server nicht verfügbar. Backend und Migrationen prüfen.':response.status===401||response.status===403?'Bitte erneut anmelden, um Geräte zu ändern.':response.status===409?'Der Router ist nicht bereit oder das Gerät ist noch per LAN verbunden. Bitte aktuelle Verbindung prüfen.':'Geräteänderung konnte nicht gespeichert oder geladen werden.');
     return response.json();
 }
 async function loadDeviceName(detailRow) {
@@ -245,7 +245,7 @@ async function saveDeviceName(form,reset) {
 async function removeDevice(form) {
     if(form.dataset.saving==='true'||state.dataMode!=='live')return;
     const device=state.devices.find(device=>String(device.id)===form.dataset.deviceId);
-    const message='Gerät aus dem Dashboard entfernen und seine WLAN-Verbindung am Router trennen? Seine eigenen Zeitregeln, Gruppenzuordnungen und Priorität werden entfernt. Mit gespeichertem WLAN-Passwort kann es sich wieder verbinden und erneut erscheinen. Bei LAN zuerst das Kabel trennen.';
+    const message='Für eine spätere Anmeldung mit erneuter Passworteingabe zuerst am Gerät „Dieses Netzwerk ignorieren“ wählen. Der Router kann das gespeicherte Passwort auf dem Gerät nicht löschen. Ohne diesen Schritt kann sich das Gerät automatisch sofort wieder verbinden.\n\nGerät aus dem Dashboard entfernen und seine WLAN-Verbindung am Router trennen? Seine eigenen Zeitregeln, Gruppenzuordnungen und Priorität werden entfernt. Mit gespeichertem WLAN-Passwort kann es sich wieder verbinden und erneut erscheinen. Bei LAN zuerst das Kabel trennen.';
     if(!window.confirm(message))return;
     const status=form.querySelector('.device-management-status');form.dataset.saving='true';form.querySelectorAll('button').forEach(button=>button.disabled=true);
     try {
@@ -260,7 +260,7 @@ async function removeDevice(form) {
         const next=await response.json();
         if(next.fresh&&next.report?.requestId===result.requestId&&!next.waiting){
           if(next.report.state!=='deviceForgotten')throw new Error(next.report.error || 'Der Router konnte das Gerät nicht entfernen.');
-          await loadDevices();setMessage('Gerät erfolgreich entfernt. Bei erneuter WLAN-Verbindung erscheint es wieder.');return;
+          await loadDevices();setMessage('Gerät entfernt und WLAN-Verbindung getrennt. Bei automatischer Wiederverbindung erscheint es erneut. Für eine neue Passworteingabe am Gerät „Dieses Netzwerk ignorieren“ wählen.');return;
         }
       }
       throw new Error('Keine rechtzeitige Routerbestätigung. Der Geräteeintrag wurde nicht entfernt.');

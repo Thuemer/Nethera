@@ -5,6 +5,7 @@ let currentStatus = null;
 let saving = false;
 let pollTimer;
 let ownRequestId = null;
+let loadedRouterId = null;
 const fields = ['routerName', 'mode', 'updates', 'lanIp', 'gatewayIp', 'guestNetwork', 'guestSsid', 'profiling', 'uplinkSsid', 'uplinkRadio'];
 const ids = { mode: 'securityMode' };
 const el = id => document.getElementById(id);
@@ -35,7 +36,8 @@ function readForm() {
   result.guestPassword = el('guestPassword').value;
   result.uplinkPassword = el('uplinkPassword').value;
   result.wifi = [...document.querySelectorAll('[data-wifi]')].map(group => ({ section: group.dataset.wifi,
-    ssid: group.querySelector('[data-ssid]').value, password: group.querySelector('[data-password]').value }));
+    ssid: group.querySelector('[data-ssid]').value, password: group.querySelector('[data-password]').value,
+    ...(group.querySelector('[data-hidden]')?.disabled === false ? {hidden: group.querySelector('[data-hidden]').checked} : {}) }));
   return result;
 }
 function changesFrom(before, after) {
@@ -47,6 +49,7 @@ function changesFrom(before, after) {
     const change = { section: w.section };
     if (previous?.ssid !== w.ssid) change.ssid = w.ssid;
     if (w.password) change.password = w.password;
+    if (typeof w.hidden === 'boolean' && previous?.hidden !== w.hidden) change.hidden = w.hidden;
     return change;
   }).filter(w => Object.keys(w).length > 1);
   if (wifi.length) changes.wifi = wifi;
@@ -78,9 +81,33 @@ function fillForm(values) {
       input.autocomplete = type === 'password' ? 'new-password' : 'off'; if (type === 'password') input.placeholder = 'Leer lassen: beibehalten';
       label.append(input); group.append(label);
     }
+    const hiddenLabel = document.createElement('label'); hiddenLabel.className = 'config-row';
+    const hiddenText = document.createElement('span'); hiddenText.textContent = 'WLAN-Namen verstecken';
+    const hiddenInput = document.createElement('input'); hiddenInput.type = 'checkbox'; hiddenInput.dataset.hidden = '';
+    hiddenInput.checked = Boolean(wifi.hidden); hiddenInput.disabled = typeof wifi.hidden !== 'boolean';
+    hiddenLabel.append(hiddenText, hiddenInput); group.append(hiddenLabel);
+    const help = document.createElement('small'); help.className = 'muted'; help.textContent = hiddenInput.disabled ? 'Für diese Option muss der Router-Agent aktualisiert werden.' : 'Das WLAN bleibt aktiv. Neue Geräte müssen den Namen manuell eingeben. Verstecken bietet keinen zusätzlichen Zugriffsschutz.'; group.append(help);
     el('wifiFields').append(group);
   }
   savedConfig = readForm();
+}
+function renderRouterDetails(values) {
+  const container = el('routerDetails');
+  if (!container) return;
+  container.replaceChildren();
+  const v = values || {};
+  const reported = value => value === undefined || value === null || value === '' ? 'Nicht gemeldet' : String(value);
+  const items = [
+    ['Modell', v.model], ['Firmware', v.firmware], ['Systemversion (Kernel)', v.kernel], ['Zeitzone', v.timezone],
+    ['LAN-Adresse', v.lanIp], ['Subnetzmaske', v.netmask], ['Internetverbindung', typeof v.wanUp === 'boolean' ? v.wanUp ? 'Verbunden' : 'Nicht verbunden' : undefined],
+    ['Internetadresse (WAN)', v.wanIp], ['Anschlussart', v.wanProtocol], ['Gateway', v.gatewayIp],
+    ['Adressvergabe (DHCP)', typeof v.dhcpEnabled === 'boolean' ? v.dhcpEnabled ? 'Aktiv' : 'Ausgeschaltet' : undefined],
+    ['DHCP-Leasedauer', v.dhcpLease], ['Gastnetz-Adresse', v.guestIp]
+  ];
+  for (const [label, value] of items) {
+    const row = document.createElement('div'); const term = document.createElement('dt'); const detail = document.createElement('dd');
+    term.textContent = label; detail.textContent = reported(value); row.append(term, detail); container.append(row);
+  }
 }
 async function api(path = '', method = 'GET', body) {
   const account = window.parent?.NetheraAccount ?? window.NetheraAccount;
@@ -109,15 +136,19 @@ function renderStatus() {
   if (currentStatus?.adblock && !currentStatus.adblock.confirmed) el('changeState').textContent = 'Werbe- und Trackerschutz: Routerbestätigung ausstehend';
 }
 async function loadConfigs(force = false) {
+  if (saving) return;
   try {
     const router = await NetheraApi.getPrimaryRouter();
+    if (saving) return;
     if (router.dataMode !== 'live') {
-      currentStatus = null; savedConfig = null; el('configFields').disabled = true;
+      renderRouterDetails(null); currentStatus = null; savedConfig = null; el('configFields').disabled = true;
       document.querySelectorAll('#configFields input').forEach(input => { if (input.type === 'checkbox') input.checked = false; else input.value = ''; });
       el('confirmation').hidden = true; el('configName').textContent = router.dataMode === 'demo' ? 'Demo · keine Routeränderungen möglich' : 'Router nicht verfügbar';
       updateChangeState(); return setStatus('Echte Routereinstellungen sind nur mit einem verbundenen Router verfügbar.');
     }
     const next = await api();
+    if (saving) return;
+    loadedRouterId = router.id;
     const dirty = hasUnsavedChanges();
     const changed = currentStatus?.report?.revision !== next.report?.revision || currentStatus?.waiting && !next.waiting;
     currentStatus = next;
@@ -129,6 +160,7 @@ async function loadConfigs(force = false) {
       fillForm(report.values);
     }
     if (ownAck) ownRequestId = null;
+    renderRouterDetails(report?.values);
     el('configName').textContent = report?.values.routerName || 'Router nicht verfügbar';
     el('configFields').disabled = !next.writable || next.waiting || report?.state === 'pendingConfirmation';
     if (report) {
@@ -151,9 +183,12 @@ async function loadConfigs(force = false) {
   }
 }
 async function sendAction(action, changes = {}) {
-  await NetheraApi.requireLive();
+  const baseRevision = currentStatus.report.revision;
   saving = true; updateChangeState();
-  try { currentStatus = await api('', 'POST', { action, baseRevision: currentStatus.report.revision, changes });
+  try {
+    const router = await NetheraApi.requireLive();
+    if (String(router.id) !== String(loadedRouterId)) throw new Error('Der ausgewählte Router hat sich geändert. Bitte neu laden.');
+    currentStatus = await api('', 'POST', { action, baseRevision, changes });
     ownRequestId = currentStatus.requestId;
     if (action === 'apply') { el('guestPassword').value = ''; el('uplinkPassword').value = ''; document.querySelectorAll('[data-password]').forEach(input => { input.value = ''; }); }
     renderStatus(); }
@@ -161,15 +196,21 @@ async function sendAction(action, changes = {}) {
 }
 async function saveConfig() {
   if (saving || !hasUnsavedChanges() || !currentStatus?.writable) return;
-  await NetheraApi.requireLive();
   const values = readForm(); const errors = configErrors(values);
   for (const id of ['routerName', 'securityMode', 'lanIp', 'gatewayIp']) { el(id).removeAttribute('aria-invalid'); el(`${id}Error`).textContent = ''; }
   for (const [id, text] of Object.entries(errors)) { el(id).setAttribute('aria-invalid', 'true'); el(`${id}Error`).textContent = text; }
   if (Object.keys(errors).length) { el('advancedSettings').open = true; el(Object.keys(errors)[0]).focus(); return setStatus('Bitte korrigiere die markierten Eingaben.', 'error'); }
   const changes = changesFrom(savedConfig, values);
-  // Send the established DNS control path separately; its confirmation is shown independently.
-  if (values.dnsBlocking !== savedConfig.dnsBlocking) { await api('/adblock', 'PUT', { enabled: values.dnsBlocking }); savedConfig.dnsBlocking = values.dnsBlocking; }
-  if (Object.keys(changes).length) await sendAction('apply', changes);
+  const baseline = savedConfig;
+  saving = true; updateChangeState();
+  try {
+    const router = await NetheraApi.requireLive();
+    if (String(router.id) !== String(loadedRouterId)) throw new Error('Der ausgewählte Router hat sich geändert. Bitte neu laden.');
+    // Retain the draft through asynchronous source checks and polling.
+    if (values.dnsBlocking !== baseline.dnsBlocking) { await api('/adblock', 'PUT', { enabled: values.dnsBlocking }); baseline.dnsBlocking = values.dnsBlocking; }
+    if (Object.keys(changes).length) await sendAction('apply', changes);
+  } finally { saving = false; updateChangeState(); renderStatus(); }
+
   await loadConfigs();
 }
 function discardChanges() { if (currentStatus?.report) { fillForm(currentStatus.report.values); updateChangeState(); } }
@@ -179,11 +220,12 @@ if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded
   el('configForm').addEventListener('submit', event => { event.preventDefault(); safe(saveConfig)(); });
   el('retryConfig').addEventListener('click', safe(() => loadConfigs(true)));
   el('configFields').addEventListener('input', updateChangeState); el('configFields').addEventListener('change', updateChangeState);
+  el('useNetheraName').addEventListener('click', () => { el('routerName').value = 'Nethera'; updateChangeState(); });
   el('discardChanges').addEventListener('click', discardChanges);
   el('confirmConfig').addEventListener('click', safe(() => sendAction('confirm').then(() => loadConfigs())));
   el('rollbackConfig').addEventListener('click', safe(() => sendAction('rollback').then(() => loadConfigs())));
   window.addEventListener('beforeunload', event => { if (hasUnsavedChanges()) { event.preventDefault(); event.returnValue = ''; } });
-  NetheraApi.watchSource(() => { savedConfig = null; loadConfigs(true); });
+  NetheraApi.watchSource(() => { if (!saving) loadConfigs(); });
   loadConfigs(); pollTimer = setInterval(() => { if (!document.hidden && !saving) loadConfigs(); }, 5000);
   window.addEventListener('pagehide', () => clearInterval(pollTimer), { once: true });
 });

@@ -18,6 +18,12 @@ The backend SHALL expose only current, fresh, router-specific readback as applie
 - **WHEN** an acknowledgment is stale or has another version
 - **THEN** the frontend cannot show the current priority as confirmed
 
+#### Scenario: Newly discovered or restored device
+- **WHEN** a committed telemetry snapshot adds devices or a settings report restores removed devices
+- **THEN** the backend reconciles the full priority list after the transaction commits, without requiring a user save or restart
+- **AND** an older acknowledgement remains unconfirmed until the router acknowledges the updated list
+- **AND** unchanged telemetry and rolled-back transactions do not trigger another desired-state publication
+
 ### Requirement: Network-independent scheduling
 The router SHALL weight preferred traffic above normal traffic without a fixed connection bandwidth and SHALL document that this does not guarantee ISP bandwidth or bufferbloat control.
 #### Scenario: Changed network

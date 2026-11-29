@@ -17,3 +17,11 @@
 #configForm :is(input, select, button, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 #retryConfig[hidden] { display: none; }
 @media (max-width: 560px) { .config-actions button { width: 100%; } }
+
+.router-details { margin: 24px 0; }
+.router-details h2 { font-size: 18px; }
+#routerDetails { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; }
+#routerDetails > div { min-width: 0; }
+#routerDetails dt { color: var(--text-soft); font-size: 13px; }
+#routerDetails dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+#useNetheraName { margin-bottom: 18px; }

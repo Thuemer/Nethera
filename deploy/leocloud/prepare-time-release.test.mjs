@@ -57,6 +57,9 @@ test('combined release preserves verified login and DNS/time baseline while addi
     assert.match(sharedTest,/put\("\/api\/router-settings\/adblock"\)/);
     const telemetry=text(combined,'Backend/Nethera/src/main/java/at/htlleonding/mqtt/TelemetryMessageHandler.java');
     assert.match(telemetry,/control\|time\|priority/);
+    for (const path of ['src/main/java/at/htlleonding/telemetry/DeviceIngestor.java', 'src/test/java/at/htlleonding/telemetry/DeviceIngestorTest.java']) {
+      assert.equal(text(combined,'Backend/Nethera/'+path),text(repo,'Backend/Nethera/'+path));
+    }
     const manifest=JSON.parse(text(combined,'release-source.json'));
     for(const suffix of ['PriorityControlService.java','DevicePriority.java','20261127_device_priority.sql','PriorityTimeControlIT.java','PriorityBandwidthResource.java','20261127_priority_bandwidth.sql','RouterSettingsResource.java','20261129_router_settings.sql']){
       assert.ok(manifest.files.some(f=>f.endsWith(suffix)),suffix);

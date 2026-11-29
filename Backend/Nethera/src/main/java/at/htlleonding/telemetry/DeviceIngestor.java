@@ -1,10 +1,12 @@
 package at.htlleonding.telemetry;
 
+import at.htlleonding.control.RouterControlChanged;
 import at.htlleonding.model.ActivityLog;
 import at.htlleonding.model.ConnectedDevice;
 import at.htlleonding.model.Router;
 import at.htlleonding.repository.ConnectedDevicesRepository;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
@@ -24,11 +26,15 @@ public class DeviceIngestor {
     @Inject
     EntityManager entityManager;
 
+    @Inject
+    Event<RouterControlChanged> controlChanged;
+
     @Transactional
     public void ingest(Router router, DeviceSnapshot snapshot) {
         router.recordContact(true);
         entityManager.merge(router);
         Set<String> leasedMacs = new HashSet<>();
+        boolean devicesAdded = false;
         for (DeviceSnapshot.Lease lease : snapshot.leases()) {
             String mac = lease.mac().toLowerCase();
             leasedMacs.add(mac);
@@ -41,6 +47,7 @@ public class DeviceIngestor {
                     : isOnline || existing == null || existing.getConnectionType() == null ? "LAN"
                     : existing.getConnectionType();
             boolean wasNew = existing == null;
+            devicesAdded |= wasNew;
             boolean wasOnline = existing != null && Boolean.TRUE.equals(existing.getOnline());
 
             ConnectedDevice device = deviceRepository.syncDevice(router, mac, lease.ip(), hostname, isOnline, connectionType);
@@ -52,6 +59,9 @@ public class DeviceIngestor {
             }
         }
         markMissingDevicesOffline(router, leasedMacs);
+        // The publisher observes AFTER_SUCCESS, once for the whole snapshot.
+        // Routine telemetry must not resend commands or invalidate existing acknowledgments.
+        if (devicesAdded) controlChanged.fire(new RouterControlChanged());
     }
 
     // Devices whose lease vanished (router reboot clears /tmp/dhcp.leases, lease expired) would otherwise stay online forever.

@@ -35,3 +35,8 @@
 - [x] 6.2 Validate the compatible release and additive migrations against an isolated database restore.
 - [x] 6.3 Back up both databases, migrate before deployment and verify preserved accounts, rules and workloads.
 - [x] 6.4 Record deployed digests, verification limits and rollback information.
+## 7. Follow-up: reconnect explanation and additional settings
+
+- [x] 7.1 Clarify shared-password device removal and report missing API/auth failures accurately.
+- [x] 7.2 Expose sanitized hardware/network details and revision-checked WLAN visibility, preserving older agents.
+- [x] 7.3 Offer the requested Nethera name as an explicit saved change; verify UI, backend and worker contracts and document rollout.

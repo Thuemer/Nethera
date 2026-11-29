@@ -15,7 +15,11 @@ import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import java.time.Instant;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.Callable;
+import at.htlleonding.telemetry.DeviceIngestor;
+import at.htlleonding.telemetry.DeviceSnapshot;
 import static at.htlleonding.mqtt.MqttTelemetryTestResource.publish;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.*;
@@ -28,6 +32,7 @@ class PriorityTimeControlIT {
     static final String MAC = "02:27:00:00:00:24";
     @Inject EntityManager em;
     @Inject RouterControlPublisher dnsPublisher;
+    @Inject DeviceIngestor deviceIngestor;
 
     @Test @TestSecurity(user = "combined-owner")
     void priorityPreservesLiveNetworkDeviceDnsAdblockAndTimeSchedules() throws Exception {
@@ -106,6 +111,33 @@ class PriorityTimeControlIT {
         priorityAck(normal,normal.path("version").asLong());
         await(() -> status().path("priority").path(Long.toString(deviceId)).path("applied").asBoolean()?true:null);
         assertEquals(dns,retained("dns"));assertEquals(time,retained("time"));
+        // New telemetry must reconcile membership without another user save or restart.
+        var leases = List.of(
+                new DeviceSnapshot.Lease("02:27:00:00:00:27", "192.0.2.27", "New phone"),
+                new DeviceSnapshot.Lease("02:27:00:00:00:28", "192.0.2.28", "New laptop"));
+        var snapshot = new DeviceSnapshot(leases, Set.of(leases.get(0).mac()), Set.of(leases.get(0).mac()));
+        assertThrows(IllegalStateException.class, () -> QuarkusTransaction.requiringNew().run(() -> {
+            deviceIngestor.ingest(em.find(Router.class, 1L), snapshot);
+            throw new IllegalStateException("Roll back new telemetry");
+        }));
+        assertEquals(normal, retained("priority"), "Rolled-back devices must not reach the router");
+        QuarkusTransaction.requiringNew().run(() -> deviceIngestor.ingest(em.find(Router.class, 1L), snapshot));
+        JsonNode expanded = await(() -> {
+            var value = retained("priority");
+            return value != null && leases.stream().allMatch(lease -> value.path("devices").has(lease.mac())) ? value : null;
+        });
+        assertTrue(expanded.path("version").asLong() > normal.path("version").asLong());
+        assertEquals(normal.path("devices").size() + 2, expanded.path("devices").size());
+        assertEquals("normal", expanded.path("devices").path(leases.get(0).mac()).asText());
+        priorityAck(normal, normal.path("version").asLong());
+        assertFalse(status().path("priority").path(Long.toString(deviceId)).path("applied").asBoolean());
+        priorityAck(expanded, expanded.path("version").asLong());
+        await(() -> status().path("priority").path(Long.toString(deviceId)).path("applied").asBoolean() ? true : null);
+        for (JsonNode deviceStatus : status().path("priority")) assertTrue(deviceStatus.path("applied").asBoolean());
+        QuarkusTransaction.requiringNew().run(() -> deviceIngestor.ingest(em.find(Router.class, 1L), snapshot));
+        assertEquals(expanded, retained("priority"), "Repeated telemetry must keep the current version");
+        assertEquals(dns, retained("dns"), "Device discovery must not change existing DNS/adblock rules");
+        assertEquals(time, retained("time"), "Device discovery must not change time rules");
         publish("nethera/1/status","offline");
         await(() -> status().path("connection").asText().equals("offline")?true:null);
         assertFalse(status().path("priority").path(Long.toString(deviceId)).path("applied").asBoolean());

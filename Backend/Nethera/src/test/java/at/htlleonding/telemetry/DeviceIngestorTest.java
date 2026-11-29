@@ -1,10 +1,12 @@
 package at.htlleonding.telemetry;
 
+import at.htlleonding.control.RouterControlChanged;
 import at.htlleonding.model.ActivityLog;
 import at.htlleonding.model.ConnectedDevice;
 import at.htlleonding.model.Router;
 import at.htlleonding.repository.ConnectedDevicesRepository;
 import jakarta.persistence.EntityManager;
+import jakarta.enterprise.event.Event;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -26,6 +28,7 @@ class DeviceIngestorTest {
     private DeviceIngestor ingestor;
     private ConnectedDevicesRepository repository;
     private EntityManager entityManager;
+    private Event<RouterControlChanged> controlChanged;
     private Router router;
     private ConnectedDevice device;
 
@@ -36,6 +39,8 @@ class DeviceIngestorTest {
         ingestor = new DeviceIngestor();
         ingestor.deviceRepository = repository;
         ingestor.entityManager = entityManager;
+        controlChanged = mock(Event.class);
+        ingestor.controlChanged = controlChanged;
         router = router(1L);
         device = new ConnectedDevice();
         when(repository.syncDevice(eq(router), anyString(), anyString(), anyString(), anyBoolean(), anyString()))
@@ -53,6 +58,7 @@ class DeviceIngestorTest {
         assertEquals("laptop connected", log.getDetails());
         assertSame(router, log.getRouter());
         assertSame(device, log.getDevice());
+        verify(controlChanged).fire(any(RouterControlChanged.class));
     }
 
     @Test
@@ -62,6 +68,7 @@ class DeviceIngestorTest {
         ingestor.ingest(router, snapshot("laptop", false));
 
         verify(entityManager, never()).persist(any());
+        verify(controlChanged).fire(any(RouterControlChanged.class));
     }
 
     @Test
@@ -92,6 +99,17 @@ class DeviceIngestorTest {
         ingestor.ingest(router, snapshot("laptop", true));
 
         verify(entityManager, never()).persist(any());
+        verifyNoInteractions(controlChanged);
+    }
+
+    @Test
+    void multipleNewDevicesRequestOneReconciliation() {
+        ingestor.ingest(router, new DeviceSnapshot(List.of(
+                new DeviceSnapshot.Lease(MAC, "192.168.1.20", "laptop"),
+                new DeviceSnapshot.Lease("02:00:00:00:00:02", "192.168.1.21", "phone")),
+                Set.of(), Set.of()));
+
+        verify(controlChanged, times(1)).fire(any(RouterControlChanged.class));
     }
 
     @Test
@@ -149,6 +167,7 @@ class DeviceIngestorTest {
         ingestor.ingest(router, new DeviceSnapshot(List.of(), Set.of(), Set.of()));
 
         verify(repository, never()).findOnline(any());
+        verifyNoInteractions(controlChanged);
     }
 
     private DeviceSnapshot snapshot(String hostname, boolean reachable) {

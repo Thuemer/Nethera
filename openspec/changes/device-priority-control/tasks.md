@@ -66,3 +66,9 @@
 - [x] 11.1 Build a reproducible Linux namespace topology with an upstream bottleneck, two independent clients and production-generated rules/controller config.
 - [x] 11.2 Measure both-normal baseline, manual reference, both priority directions and changing 10/60/300 Mbit/s capacity; detect probe-blind congestion and spare-capacity regressions.
 - [x] 11.3 Correct only behavior supported by lab failures, re-run the acceptance matrix and document remaining physical-device limits before delivery.
+
+## 12. Device-membership reconciliation (2026-11-29)
+
+- [x] 12.1 Reconcile priorities after committed new-device telemetry and confirmed device reappearance, without resending on unchanged reports.
+- [x] 12.2 Test rollback, multi-device discovery, stale acknowledgements and preservation of DNS/AdBlock/time controls in source and compatible cloud builds.
+- [ ] 12.3 Integrate settings follow-up 866aa36, back up cloud data, deploy only frontend/backend and verify current device membership and preserved accounts.
