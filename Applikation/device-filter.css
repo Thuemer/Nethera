@@ -1,0 +1,50 @@
+/* One shared segmented choice for device visibility, including Safari. */
+.device-filter-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: 100%;
+  justify-self: start;
+  margin: 12px 0 20px;
+  padding: 4px;
+  border: 1px solid rgba(var(--text-rgb, 229,235,231), .16);
+  border-radius: 10px;
+  background: rgba(var(--text-rgb, 229,235,231), .04);
+}
+.device-filter-buttons button {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  margin: 0;
+  padding: 9px 15px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-main, #e5ebe7);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.device-filter-buttons button[aria-pressed="true"] {
+  background: var(--accent, #63e5c5);
+  color: #102018;
+  border-color: var(--accent, #63e5c5);
+}
+.device-filter-buttons button:not([aria-pressed="true"]):hover {
+  background: rgba(var(--text-rgb, 229,235,231), .08);
+}
+.device-filter-buttons button:focus-visible {
+  outline: 2px solid var(--accent, #63e5c5);
+  outline-offset: 2px;
+}
+.device-filter-buttons button:disabled { cursor: not-allowed; opacity: .5; }
+.topology-tools .device-filter-buttons,
+.nethera-select-tools .device-filter-buttons { margin: 0; flex-shrink: 0; }
