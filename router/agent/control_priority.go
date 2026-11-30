@@ -255,7 +255,7 @@ func (w priorityWorker) reconcile(c priorityControl) priorityStatus {
 		read = os.ReadFile
 	}
 	bandwidth, source, err := resolvePriorityBandwidth(c, read)
-	result.Bandwidth = priorityBandwidthReport{priorityBandwidth: bandwidth, Source: source}
+	result.Bandwidth = priorityBandwidthReport{priorityBandwidth: bandwidth, Source: source, AutomaticSupported: w.adaptive != nil && w.adaptive.owned()}
 	if err == nil {
 		err = w.applyPriority(c, bandwidth)
 	}
@@ -267,8 +267,13 @@ func (w priorityWorker) reconcile(c priorityControl) priorityStatus {
 				result.Bandwidth.ProbeTransport = "icmp"
 			}
 			result.Bandwidth.MinDownloadKbit = p.MinDownloadKbit
+			result.Bandwidth.AdaptiveUpload = p.AdjustUpload
+			result.Bandwidth.MinUploadKbit = p.MinUploadKbit
 			if devices, _, e := w.discover(); e == nil && len(devices) > 1 {
 				result.Bandwidth.CurrentDownloadKbit, _ = w.cakeRateReadback(devices[1], p.MinDownloadKbit, bandwidth.DownloadKbit, true)
+				if p.AdjustUpload {
+					result.Bandwidth.CurrentUploadKbit, _ = w.cakeRateReadback(devices[0], p.MinUploadKbit, bandwidth.UploadKbit, false)
+				}
 			}
 		}
 	}
@@ -384,6 +389,9 @@ func (w priorityWorker) applyPriority(c priorityControl, bandwidth priorityBandw
 			unmapped = append(unmapped, mac)
 		}
 	}
+	if bandwidth.Automatic && w.adaptive == nil {
+		return errors.New("automatic bandwidth controller unavailable")
+	}
 	var adaptivePlan *priorityAdaptiveConfig
 	adaptiveRunning := false
 	if w.adaptive != nil {
@@ -411,16 +419,27 @@ func (w priorityWorker) applyPriority(c priorityControl, bandwidth priorityBandw
 		if i == 1 {
 			rate = bandwidth.DownloadKbit
 		}
-		if i == 1 && adaptivePlan != nil {
+		if adaptivePlan != nil && (i == 1 || adaptivePlan.AdjustUpload) {
+			minimum, maximum := adaptivePlan.MinDownloadKbit, bandwidth.DownloadKbit
+			if i == 0 {
+				minimum, maximum = adaptivePlan.MinUploadKbit, bandwidth.UploadKbit
+			}
 			if adaptiveRunning {
-				if _, e := w.cakeRateReadback(dev, adaptivePlan.MinDownloadKbit, bandwidth.DownloadKbit, true); e == nil {
+				if _, e := w.cakeRateReadback(dev, minimum, maximum, i == 1); e == nil {
 					continue
 				}
 				if err = w.adaptive.stop(); err != nil {
 					return err
 				}
+				adaptiveRunning = false
 			}
 			rate = adaptivePlan.initialRate(bandwidth.DownloadKbit)
+			if i == 0 {
+				rate = adaptivePlan.BaseUploadKbit
+				if adaptivePlan.CapacityFirst {
+					rate = bandwidth.UploadKbit
+				}
+			}
 		}
 		if err = w.ensureShapedQueue(dev, rate, i == 1); err != nil {
 			return err

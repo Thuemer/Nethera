@@ -691,30 +691,53 @@ async function loadPriorityBandwidth() {
 function renderPriorityBandwidth() {
   const section = document.getElementById('priorityBandwidthSection');
   if (!section) return;
-  section.hidden = !livePriority();
-  const data = state.priorityBandwidth;
+  const demo = state.dataMode === 'demo';
+  section.hidden = !livePriority() && !demo;
+  const data = demo ? {configured:true, applied:true, desired:{enabled:true,automatic:true,downloadKbit:1000000,uploadKbit:1000000}, reported:{adaptiveUpload:true,currentDownloadKbit:60000,currentUploadKbit:7000}} : state.priorityBandwidth;
   const values = data?.desired || data?.reported;
+  document.getElementById('priorityAutomatic').checked = values ? values.automatic === true : true;
+  document.getElementById('priorityAutomatic').disabled = !data;
   document.getElementById('priorityBandwidthEnabled').checked = values?.enabled === true;
-  document.getElementById('priorityDownloadMbit').value = values?.downloadKbit ? values.downloadKbit / 1000 : '';
-  document.getElementById('priorityUploadMbit').value = values?.uploadKbit ? values.uploadKbit / 1000 : '';
-  for (const id of ['priorityBandwidthEnabled','priorityDownloadMbit','priorityUploadMbit']) document.getElementById(id).disabled = !data;
+  const automatic = values?.automatic === true;
+  const detected = automatic && data?.applied && data?.reported?.adaptiveUpload
+    && [data.reported.currentDownloadKbit,data.reported.currentUploadKbit].every(rate => Number.isFinite(rate) && rate >= 128 && rate <= 1000000);
+  const download = automatic ? detected ? data.reported.currentDownloadKbit : null : values?.downloadKbit;
+  const upload = automatic ? detected ? data.reported.currentUploadKbit : null : values?.uploadKbit;
+  document.getElementById('priorityDownloadMbit').value = download ? download / 1000 : '';
+  document.getElementById('priorityUploadMbit').value = upload ? upload / 1000 : '';
+  document.getElementById('priorityDetectedRates').textContent = demo ? 'Demobeispiel: Diese Regelwerte dienen nur zum Ausprobieren der Oberfläche.' : detected
+    ? 'Automatisch ermittelte Regelwerte. Beim Wechsel zu manuell dienen sie als Ausgangswerte; erst Speichern legt feste Grenzen fest.'
+    : automatic ? 'Noch keine aktuellen, bestätigten Regelwerte. Sobald die Automatik aktiv ist, erscheinen sie hier.' : 'Manuelle Grenzen für alle Geräte zusammen.';
+  updatePriorityBandwidthMode();
   document.querySelector('#priorityBandwidthForm [type="submit"]')?.toggleAttribute('disabled', !data);
-  document.getElementById('priorityBandwidthStatus').textContent = !data ? 'Bandbreiteneinstellungen noch nicht verfügbar. Backend muss aktualisiert werden.'
+  document.getElementById('priorityBandwidthStatus').textContent = demo ? 'Demovorschau: Automatik und manuelle Einstellungen ansehen. Es werden keine Routereinstellungen übertragen.' : !data ? 'Bandbreiteneinstellungen noch nicht verfügbar. Backend muss aktualisiert werden.'
+    : values?.automatic && !data.automaticAvailable ? 'Für die Automatik muss der Router aktualisiert werden. Noch nicht am Router bestätigt.'
+    : values?.automatic && data.applied && data.reported?.active ? `Automatik für Download und Upload am Router bestätigt. Aktuelle Regelwerte: Download ${(Number(data.reported.currentDownloadKbit || 0)/1000).toFixed(1)} Mbit/s · Upload ${(Number(data.reported.currentUploadKbit || 0)/1000).toFixed(1)} Mbit/s. Das sind Regelwerte, keine gemessene Anschlussgeschwindigkeit.`
+    : data.error ? `Router konnte die Bandbreitensteuerung nicht bestätigen: ${data.error}`
     : data.applied && data.reported?.adaptive && data.reported?.active ? `Automatische Downloadregelung am Router aktiv: aktuell ${(Number(data.reported.currentDownloadKbit || 0) / 1000).toFixed(1)} Mbit/s. Feste Grenzen zu speichern beendet die lokale Automatik.`
     : data.applied ? 'Bandbreitensteuerung am Router bestätigt.'
-    : values?.enabled && !Object.values(state.routerControl?.priority || {}).some(item => item.mode === 'high') ? 'Grenzen gespeichert. Die Steuerung wird aktiv, sobald ein Gerät bevorzugt ist.'
+    : values?.enabled && !Object.values(state.routerControl?.priority || {}).some(item => item.mode === 'high') ? 'Bandbreitensteuerung bereit. Sie wird aktiv, sobald ein Gerät bevorzugt ist.'
     : values?.enabled ? 'Grenzen geladen. Routerbestätigung ausstehend; mit Status prüfen aktualisieren.'
     : 'Noch keine aktive Bandbreitensteuerung. Eine gespeicherte Gerätepriorität allein belegt keine bevorzugte Internetbandbreite.';
 }
 
+function updatePriorityBandwidthMode() {
+  const automatic = document.getElementById('priorityAutomatic')?.checked;
+  for (const id of ['priorityBandwidthEnabled','priorityDownloadMbit','priorityUploadMbit']) document.getElementById(id).disabled = (!state.priorityBandwidth && state.dataMode !== 'demo') || automatic;
+}
+
 async function savePriorityBandwidth(event) {
   event.preventDefault();
-  const enabled = document.getElementById('priorityBandwidthEnabled').checked;
-  const downloadKbit = enabled ? Math.round(Number(document.getElementById('priorityDownloadMbit').value) * 1000) : 0;
-  const uploadKbit = enabled ? Math.round(Number(document.getElementById('priorityUploadMbit').value) * 1000) : 0;
+  if (state.dataMode === 'demo') { document.getElementById('priorityBandwidthStatus').textContent = 'Nur Vorschau. Es wurde keine Routereinstellung gespeichert oder übertragen.'; return; }
+  const automatic = document.getElementById('priorityAutomatic').checked;
+  if (automatic && typeof state.priorityBandwidth?.automaticAvailable !== 'boolean') throw new Error('Für die Automatik muss zuerst das Backend aktualisiert werden.');
+  if (automatic && !state.priorityBandwidth.automaticAvailable) throw new Error('Für die Automatik muss zuerst der Router aktualisiert werden.');
+  const enabled = automatic || document.getElementById('priorityBandwidthEnabled').checked;
+  const downloadKbit = automatic ? 1000000 : enabled ? Math.round(Number(document.getElementById('priorityDownloadMbit').value) * 1000) : 0;
+  const uploadKbit = automatic ? 1000000 : enabled ? Math.round(Number(document.getElementById('priorityUploadMbit').value) * 1000) : 0;
   if (enabled && (![downloadKbit,uploadKbit].every(rate => Number.isInteger(rate) && rate >= 128 && rate <= 1000000))) throw new Error('Beide Grenzen müssen zwischen 0,128 und 1000 Mbit/s liegen.');
-  await apiJson(`${API_BASE_URL}/api/router-control/priority/bandwidth`, { method:'PUT', body:JSON.stringify({enabled,downloadKbit,uploadKbit}) }, true);
-  state.priorityBandwidth = { configured:true, desired:{enabled,downloadKbit,uploadKbit}, applied:false };
+  await apiJson(`${API_BASE_URL}/api/router-control/priority/bandwidth`, { method:'PUT', body:JSON.stringify({enabled,downloadKbit,uploadKbit,...(automatic?{automatic:true}:{})}) }, true);
+  state.priorityBandwidth = { configured:true, desired:{enabled,downloadKbit,uploadKbit,automatic}, automaticAvailable:state.priorityBandwidth?.automaticAvailable === true, applied:false };
   // Do not retain an earlier device confirmation after changing the shared cap.
   Object.values(state.routerControl?.priority || {}).forEach(item => { item.applied = false; });
   renderPriorityBandwidth(); renderPriorityList();
@@ -1031,6 +1054,13 @@ async function applyExistingPreset(event) {
 function setupTabs() {
   const tabs = [...document.querySelectorAll('.security-tabs button')];
   const activate = selected => {
+    try {
+      const target = window.parent !== window && window.parent.document.getElementById('screen-frame')?.contentWindow === window ? window.parent : window;
+      const url = new URL(target.location.href);
+      if (target !== window) { url.searchParams.set('screen','security'); url.searchParams.set('tab',selected.dataset.tab); }
+      else url.searchParams.set('tab',selected.dataset.tab);
+      target.history.replaceState(null,'',url);
+    } catch {} // Tab selection also works when history is unavailable.
     tabs.forEach(button => {
       const active = button === selected;
       button.classList.toggle('active', active);
@@ -1056,7 +1086,8 @@ function setupTabs() {
       event.preventDefault(); activate(tabs[target]); tabs[target].focus();
     });
   });
-  activate(tabs.find(button => button.classList.contains('active')) || tabs[0]);
+  const requestedTab = new URLSearchParams(window.location.search).get('tab');
+  activate(tabs.find(button => button.dataset.tab === requestedTab) || tabs.find(button => button.classList.contains('active')) || tabs[0]);
   window.lucide?.createIcons({ attrs: { 'aria-hidden': 'true', 'stroke-width': 1.8 } });
 }
 
@@ -1075,7 +1106,9 @@ function setupEvents() {
   }));
   document.querySelector('app-hero')?.addEventListener('hero-click', async () => { await loadSecurityState(true); await loadAdProtection(); });
   document.getElementById('discardDraft')?.addEventListener('click', () => discardDraft().catch(error => setStatus(error.message, 'error')));
-  document.getElementById('onlineDeviceFilter')?.addEventListener('click', () => NetheraSelect.setOnlineOnly(!NetheraSelect.onlineOnly));
+  document.getElementById('priorityAutomatic')?.addEventListener('change', updatePriorityBandwidthMode);
+  document.getElementById('allDeviceFilter')?.addEventListener('click', () => NetheraSelect.setOnlineOnly(false));
+  document.getElementById('onlineDeviceFilter')?.addEventListener('click', () => NetheraSelect.setOnlineOnly(true));
   document.getElementById('refreshRouterControl')?.addEventListener('click', loadRouterControlStatus);
   document.getElementById('installAdblock')?.addEventListener('click', requestAdblockInstallation);
   const forms = { groupForm: addGroup, groupBlocklistForm: saveGroupBlocklist, manualDomainForm: addManualDomain,
@@ -1213,6 +1246,7 @@ function selectableDevices() {
 }
 document.addEventListener('nethera-device-filter', () => {
   document.getElementById('onlineDeviceFilter')?.setAttribute('aria-pressed', String(NetheraSelect.onlineOnly));
+  document.getElementById('allDeviceFilter')?.setAttribute('aria-pressed', String(!NetheraSelect.onlineOnly));
   renderGroupDevices();
   renderPriorityList();
 });

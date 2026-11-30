@@ -113,3 +113,8 @@
 #onlineDeviceFilter { margin: 12px 0; justify-self: start; }
 #onlineDeviceFilter[aria-pressed="true"] { background: var(--accent); color: #102018; }
 .nethera-select-tools input { color: var(--text-main); background: rgba(var(--text-rgb), .06); border: 1px solid rgba(var(--text-rgb), .2); }
+
+.device-filter-buttons { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--line, #39434c); border-radius: 10px; }
+.device-filter-buttons button { min-height: 36px; padding: 8px 12px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--text-main, inherit); font: inherit; cursor: pointer; }
+.device-filter-buttons button[aria-pressed="true"] { background: var(--accent, #69c5b6); color: #102018; border-color: var(--accent, #69c5b6); font-weight: 600; }
+.device-filter-buttons button:focus-visible { outline: 2px solid var(--accent, #69c5b6); outline-offset: 2px; }

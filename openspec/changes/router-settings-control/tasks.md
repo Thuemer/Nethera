@@ -45,3 +45,16 @@
 - [x] 8.1 Discover the actual routed uplink without WAN/WWAN naming assumptions; handle failover and reject ambiguous multipath safely.
 - [x] 8.2 Verify wired/wireless/PPPoE/cellular, IPv6-only, metrics, missing uplinks and topology changes.
 - [x] 8.3 Update only the physical priority worker, verify actual readback and preserve existing router configuration; remove temporary access and publish the fix.
+
+## 9. Automatic upload/download and online-first device filters
+
+- [x] 9.1 Add explicit automatic/manual bandwidth mode, preserve existing manual preferences and require fresh bidirectional automatic readback.
+- [x] 9.2 Adapt both directions with the existing owned controller; provide safe defaults and preserve legacy download-only configuration.
+- [x] 9.3 Show automatic mode by default with manual bounds under advanced settings; label device filters Online and activate by default.
+- [x] 9.4 Verify transitions, missing/old workers, directional rate policies, device filtering and compatible cloud release; document migration and router update.
+
+## 10. Review refinements
+
+- [x] 10.1 Use mutually exclusive Alle Geräte/Online buttons without a duplicate beside search, and prefill advanced fields only from confirmed automatic rates.
+- [x] 10.2 Restore the selected main screen and protection subtab on reload through validated URL state, without changing login.
+- [x] 10.3 Verify browser behavior and update the isolated local preview before cloud rollout.

@@ -139,3 +139,8 @@ h1 { font-size: 28px; line-height: 1.15; font-weight: 600; margin: 4px 0 6px; }
   .graph-caption { max-width: calc(100% - 110px); text-align: right; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+
+.device-filter-buttons { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--line, #39434c); border-radius: 10px; }
+.device-filter-buttons button { min-height: 36px; padding: 8px 12px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--text-main, inherit); font: inherit; cursor: pointer; }
+.device-filter-buttons button[aria-pressed="true"] { background: var(--accent, #69c5b6); color: #102018; border-color: var(--accent, #69c5b6); font-weight: 600; }
+.device-filter-buttons button:focus-visible { outline: 2px solid var(--accent, #69c5b6); outline-offset: 2px; }

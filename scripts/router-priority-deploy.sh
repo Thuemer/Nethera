@@ -31,8 +31,9 @@ apk add tc-full kmod-sched-core kmod-sched-cake bash fping
 if [ -f /etc/init.d/nethera-priority ]; then
  /etc/init.d/nethera-priority stop
 fi
-cp "$stage/usr/bin/nethera-priority" /usr/bin/nethera-priority
-chmod 755 /usr/bin/nethera-priority
+cp "$stage/usr/bin/nethera-priority" /usr/bin/nethera-priority.new
+chmod 755 /usr/bin/nethera-priority.new
+mv /usr/bin/nethera-priority.new /usr/bin/nethera-priority
 mkdir -p /usr/lib/nethera-priority/cake-autorate
 cp "$stage/usr/lib/nethera-priority/cake-autorate/"* /usr/lib/nethera-priority/cake-autorate/
 cp "$stage/etc/init.d/nethera-autorate" /etc/init.d/nethera-autorate

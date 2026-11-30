@@ -163,3 +163,69 @@ nicht Teil dieser Fehlerkorrektur. Bestehende System-/Netzwerk-/WLAN-/Firewall-/
 DHCP-/MQTT-Dateien und Agent-, Settings- und DNS-Guard-Binaries blieben laut
 SHA-256-Vergleich unverändert. Nur die Priority-Binary wurde separat ersetzt.
 Kein Cloud-Deployment oder Datenbankschritt ist für diese Routerkorrektur nötig.
+
+## Automatik für beide Richtungen (lokaler Stand 30.11.2026)
+
+Neue, noch nicht konfigurierte Router verwenden im neuen Backend automatisch
+Download- und Uploadregelung. Vorhandene ausdrücklich gespeicherte manuelle oder
+ausgeschaltete Einstellungen bleiben erhalten. Im Dashboard lässt sich
+„Bandbreite automatisch anpassen“ auswählen; feste Werte liegen unter
+„Erweiterte Einstellungen“. Der Filter „Online“ startet in Topologie,
+Priorisierung und gemeinsamen Geräteauswahlen aktiviert. „Alle Geräte“ zeigt
+auch nicht verbundene Geräte.
+
+Die Automatik verwendet Auslastung, ausgelieferte Datenrate und Antwortzeiten
+mit dem vorhandenen eigenen cake-autorate-Controller. Es wird kein großer
+Speedtest gestartet und keine exakte ISP-Geschwindigkeit erfunden. Beide
+Richtungen starten mit einer technischen Sicherheitsobergrenze von 1 Gbit/s
+(die bisherige Implementierungs-/Cudy-Portgrenze) und passen ihre Regelrate
+unter Nutzung an. Das frühere feste Uploadlimit von 10 Mbit/s gilt im
+expliziten Automatikmodus nicht mehr. Normale Geräte bleiben weiterhin nutzbar.
+Die aktuellen Regelraten sind keine gemessene Anschlussgeschwindigkeit.
+
+Bestätigung benötigt aktuelle übereinstimmende MQTT-Version, aktiven Shaper,
+Automatik-Unterstützung und adaptive Queue-Readbacks beider Richtungen. Ein
+alter, nur im Download adaptiver Router bestätigt den neuen Modus nicht.
+Das Frontend verweigert die Auswahl bei fehlender Backend-/Routerunterstützung.
+Alte lokale Download-Automatikdateien werden nicht ungefragt umgeschrieben.
+
+Rollout nach der lokalen Vorschau:
+1. Aktuelle Priority-Binary samt eigenem Controller installieren; bestehende
+   manuelle Einstellungen bleiben dabei erhalten. Das Installationsskript
+   ersetzt die Binary atomar und überschreibt keine anderen Hardlinks.
+2. Datenbank sichern und nach den bisherigen Migrationen
+   `Backend/Nethera/migrations/20261130_priority_automatic.sql` anwenden.
+   Sie ergänzt nur die Modusspalte und erhält vorhandene manuelle Grenzen.
+3. Kompatiblen Backend-/Frontend-Release mit `prepare-time-release.mjs` erzeugen
+   und gemäß LeoCloud-Anleitung ausrollen. Erst dann Automatik auswählen und
+   auf die tatsächliche Routerbestätigung achten.
+
+Lokale Vorschau: `docker compose -p nethera-auto-preview up -d --no-build` nach
+gebauten Images. Adresse `http://localhost:5500/index.html?entry=website&demo=1`,
+lokales Konto `demo` / `nethera-demo`. Die separaten Volumes enthalten nur lokale
+Entwicklungsdaten; Cloud-Konten und Regeln sind davon getrennt. In der deutlich
+markierten Demovorschau sind die neuen Bedienelemente sichtbar, übertragen aber
+keine Einstellungen an den echten Router. Die Demo ersetzt keinen physischen
+Durchsatztest. Anhalten: `docker compose -p nethera-auto-preview stop`.
+
+Geprüft: Go-Tests, reale Bash-Regellogik für Download und Upload ohne Netzwerk,
+PostgreSQL-Migration inklusive Erhalt manueller Einstellungen, authentifizierter
+REST-/MQTT-Rundlauf, Bestätigungsprüfung beider Richtungen, Browserübergänge
+manuell/automatisch/alter Router, Demo ohne Schreibzugriff, aktive Online-Filter,
+Topologie in beiden Layouts und kompatibler Cloud-Release. Die bidirektionale
+Version ist für diese Vorschau noch nicht auf dem physischen Router installiert
+und wurde noch nicht auf LeoCloud ausgerollt.
+
+Die Geräteauswahl verwendet zwei gegenseitig ausschließende Buttons „Alle
+Geräte“ / „Online“. Online ist anfangs hervorgehoben. Bei vorhandenem globalem
+Filter entfällt das zusätzliche Filterpaar neben der Suche. Bestätigte aktuelle
+Download-/Upload-Regelraten füllen die erweiterten Eingabefelder vor. Beim
+Wechsel zu manuell bleiben sie erhalten; erst Speichern setzt feste Grenzen.
+Ohne frische bestätigte Automatikwerte werden keine technischen Maximalwerte
+als vermeintliche Erkennung angezeigt.
+
+Die Hauptnavigation merkt den Bereich in einem validierten `screen`-URL-Parameter;
+Schutz merkt zusätzlich seinen Unterbereich über `tab`. Neuladen bleibt damit
+auf derselben Seite, auch ohne dauerhaften Browserspeicher. Die bestehende
+Anmeldung wird nicht ersetzt. In der lokalen Demo sind die vorgefüllten 60/7
+Mbit/s ausdrücklich Beispieldaten, keine Live-Erkennung des Routers.

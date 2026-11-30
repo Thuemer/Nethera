@@ -151,19 +151,20 @@
  import at.htlleonding.telemetry.RouterDataPolicy;
  import io.quarkus.security.Authenticated;
  import jakarta.enterprise.event.Event;
-@@ -23,13 +23,13 @@
+@@ -23,14 +23,14 @@
  @Consumes(MediaType.APPLICATION_JSON)
  public class PriorityBandwidthResource {
-     @Inject EntityManager em;
--    @Inject CurrentRouter currentRouter;
-+    @ConfigProperty(name="nethera.router.id", defaultValue="1") long routerId;
-     @Inject PriorityControlService priority;
-     @Inject RouterControlPublisher publisher;
-     @Inject RouterDataPolicy policy;
-     @Inject Event<RouterControlChanged> changed;
+   @Inject EntityManager em;
+-  @Inject CurrentRouter currentRouter;
++  @ConfigProperty(name="nethera.router.id", defaultValue="1") long routerId;
+   @Inject PriorityControlService priority;
+   @Inject RouterControlPublisher publisher;
+   @Inject RouterDataPolicy policy;
+   @Inject Event<RouterControlChanged> changed;
  
--    private Router router() { return currentRouter.require(); }
-+    private Router router() { Router router=em.find(Router.class,routerId); if(router==null)throw new NotFoundException("Router nicht gefunden"); return router; }
+   private Router router() {
+-    return currentRouter.require();
++    Router router=em.find(Router.class,routerId); if(router==null)throw new NotFoundException("Router nicht gefunden"); return router;
+   }
  
-     @GET
-     public Map<String,Object> get() {
+   @GET

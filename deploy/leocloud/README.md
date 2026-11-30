@@ -1045,3 +1045,14 @@ war das `ghcr.io/denizbernecker/nethera-backend:20261115-183240@sha256:733345807
 Tabelle, Spalte und ACL koennen bestehen bleiben; das alte Backend ignoriert sie.
 Ein Image-Rollback setzt bereits uebernommene Routerregeln nicht automatisch
 zurueck. Keine Datenbank zuruecksetzen und keine PVCs loeschen.
+
+### Bidirektionale Prioritätsautomatik (30.11.)
+
+Für Automatik bei Download **und** Upload zuerst den Router-Worker aktualisieren,
+dann die zusätzliche additive Migration
+`Backend/Nethera/migrations/20261130_priority_automatic.sql` auf der gesicherten
+Datenbank anwenden und anschließend Backend sowie Frontend gemeinsam ausrollen.
+Der kompatible Release-Generator übernimmt die Migration und den neuen Modus.
+Vorhandene manuelle Einstellungen bleiben erhalten; neue Router starten
+automatisch. Alte reine Download-Automatik ist keine Bestätigung des neuen Modus.
+Details und lokale Vorschau: [Gerätepriorität](../../Documentation/device-priority.md).

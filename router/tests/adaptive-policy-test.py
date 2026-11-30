@@ -19,7 +19,7 @@ end = text.index('set_shaper_rate "dl"', start)
 DECISION = text[start:end]
 
 
-def transition(rate, achieved, delayed=False, load='low', ceiling=1000000, rounds=1, capacity_first=False, acquired=True):
+def transition(rate, achieved, delayed=False, load='low', ceiling=1000000, rounds=1, capacity_first=False, acquired=True, direction="dl"):
     setup = r'''
 set -u
 declare -A nethera_capacity_acquired achieved_rate_kbps shaper_rate_kbps base_shaper_rate_kbps
@@ -51,8 +51,12 @@ bufferbloat_detected[dl]={int(delayed)}; dl_rate_load_condition={load}
 for ((n=1;n<={rounds};n++)); do
  t_start_us=$((n*2000000)); achieved_rate_updated[dl]=1
 '''
+    if direction == 'ul':
+        setup = setup.replace('ul_rate_load_condition=idle', 'dl_rate_load_condition=idle').replace('[dl]', '[ul]')
+        before, after = setup.rsplit('dl_rate_load_condition=' + str(load), 1)
+        setup = before + 'ul_rate_load_condition=' + str(load) + after
     command = shlex.split(os.environ.get('NETHERA_TEST_BASH', 'bash'))
-    result = subprocess.run(command + ['-s'], input=setup + DECISION + '\ndone\nprintf "%s" "${shaper_rate_kbps[dl]}"',
+    result = subprocess.run(command + ['-s'], input=setup + DECISION + '\ndone\nprintf "%s" "${shaper_rate_kbps['+direction+']}"',
                             capture_output=True, text=True, timeout=15)
     if result.returncode:
         raise RuntimeError('Bash >=4 required; policy execution failed: ' + result.stderr.strip())
@@ -60,6 +64,11 @@ for ((n=1;n<={rounds};n++)); do
 
 
 class AdaptivePolicyTest(unittest.TestCase):
+    def test_upload_acquires_capacity_and_recovers_without_fixed_10mbit_cap(self):
+        self.assertEqual(transition(1000000, 7000, True, capacity_first=True, direction='ul'), 7700)
+        self.assertGreater(transition(10000, 9500, load='high', rounds=3, capacity_first=True, direction='ul'), 10000)
+        self.assertEqual(transition(1000000, 0, True, capacity_first=True, direction='ul'), 1000000)
+
     def test_capacity_acquisition_does_not_crawl_from_port_ceiling(self):
         self.assertEqual(transition(1000000, 60000, True, capacity_first=True), 66000)
         self.assertEqual(transition(66000, 60000, True, capacity_first=True), 59400)

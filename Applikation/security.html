@@ -50,7 +50,7 @@
     </details>
     </div>
 
-    <button id="onlineDeviceFilter" class="small-btn ghost" type="button" aria-pressed="false">Nur aktuell verbundene Geräte</button>
+    <div class="device-filter-buttons" role="group" aria-label="Angezeigte Geräte"><button id="allDeviceFilter" type="button" aria-pressed="false">Alle Geräte</button><button id="onlineDeviceFilter" type="button" aria-pressed="true">Online</button></div>
 
     <section class="tab-panel active" id="tab-groups">
       <div class="group-subtabs" role="group" aria-label="Geräte oder Gruppen"><button class="active" type="button" data-group-view="devices" aria-pressed="true">Geräte</button><button type="button" data-group-view="management" aria-pressed="false">Gruppen verwalten</button></div>
@@ -176,13 +176,19 @@
       </section>
     <section id="priorityBandwidthSection" hidden>
       <app-card title="Gesamtbandbreite für Priorisierung">
-        <p class="muted">Für eine wirksame Verteilung Grenzen knapp unter der gemessenen Anschlussleistung wählen (z. B. 90–95 %). Das begrenzt den gesamten Upload/Download, nicht ein einzelnes Gerät. Bei einem Netzwerkwechsel neu prüfen.</p>
+        <p class="muted">Der Router passt Download und Upload automatisch an die Nutzung und Antwortzeiten an. Du musst deine Anschlussgeschwindigkeit nicht kennen. Andere Geräte bleiben nutzbar.</p>
         <form id="priorityBandwidthForm" class="stack-form">
-          <label class="security-toggle"><span>Bandbreitensteuerung aktivieren</span><input id="priorityBandwidthEnabled" type="checkbox"></label>
-          <div class="form-row">
-            <label class="field"><span>Download-Grenze (Mbit/s)</span><input id="priorityDownloadMbit" type="number" min="0.128" max="1000" step="0.001" inputmode="decimal"></label>
-            <label class="field"><span>Upload-Grenze (Mbit/s)</span><input id="priorityUploadMbit" type="number" min="0.128" max="1000" step="0.001" inputmode="decimal"></label>
-          </div>
+          <label class="security-toggle"><span>Bandbreite automatisch anpassen (empfohlen)</span><input id="priorityAutomatic" type="checkbox" checked aria-controls="priorityManualSettings"></label>
+          <details id="priorityManualSettings">
+            <summary>Erweiterte Einstellungen</summary>
+            <p class="muted">Für feste Grenzen Automatik ausschalten. Die Grenzen gelten für alle Geräte zusammen. Zu kleine Werte bremsen den Anschluss.</p>
+            <label class="security-toggle"><span>Manuelle Bandbreitensteuerung aktivieren</span><input id="priorityBandwidthEnabled" type="checkbox"></label>
+            <div class="form-row">
+              <label class="field"><span>Download-Grenze (Mbit/s)</span><input id="priorityDownloadMbit" type="number" min="0.128" max="1000" step="0.001" inputmode="decimal"></label>
+              <label class="field"><span>Upload-Grenze (Mbit/s)</span><input id="priorityUploadMbit" type="number" min="0.128" max="1000" step="0.001" inputmode="decimal"></label>
+            </div>
+            <p id="priorityDetectedRates" class="muted"></p>
+          </details>
           <p id="priorityBandwidthStatus" class="muted" role="status"></p>
           <button class="refresh-btn" type="submit">Bandbreite speichern</button>
         </form>
@@ -278,9 +284,9 @@
 <script src="config.js"></script>
   <script src="api.js?v=20261129-vienna"></script>
   <script src="components.js?v=20261129-vienna"></script>
-  <script src="nethera-select.js?v=20261129-device-search"></script>
+  <script src="nethera-select.js?v=20261130-online"></script>
   <script src="vendor/lucide.min.js"></script>
   <script src="security-draft.js?v=20261116-topology-draft"></script>
-  <script src="security.js?v=20261129-vienna"></script>
+  <script src="security.js?v=20261130-auto"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 (function () {
   const renderers = new WeakMap();
   let nextMenuId = 0;
-  let onlineOnly = false;
+  let onlineOnly = true;
   function setOnlineOnly(value) {
     onlineOnly = value;
     refreshAll();
@@ -42,14 +42,18 @@
     search.setAttribute('aria-label', 'Gerät nach Name, IP- oder MAC-Adresse suchen');
     const online = document.createElement('button');
     online.type = 'button';
-    online.textContent = 'Nur online';
-    online.setAttribute('aria-pressed', 'false');
-    tools.append(search, online);
+    online.textContent = 'Online';
+    online.setAttribute('aria-pressed', 'true');
+    const all = document.createElement('button'); all.type='button'; all.textContent='Alle Geräte';
+    const filters = document.createElement('div'); filters.className='device-filter-buttons'; filters.setAttribute('role','group'); filters.setAttribute('aria-label','Angezeigte Geräte'); filters.append(all,online);
+    tools.append(search);
+    if (!document.getElementById('onlineDeviceFilter')) tools.append(filters);
     wrapper.append(button, tools, menu);
     function filterOptions() {
       const deviceSelect = select.dataset.deviceSelect === 'true';
       tools.hidden = !deviceSelect;
       online.setAttribute('aria-pressed', String(onlineOnly));
+      all.setAttribute('aria-pressed', String(!onlineOnly));
       const query = search.value.trim().toLocaleLowerCase();
       let visible = 0;
       menu.querySelectorAll('.nethera-select-option').forEach((item, index) => {
@@ -70,8 +74,10 @@
     tools.addEventListener('click', event => event.stopPropagation());
     search.addEventListener('input', filterOptions);
     online.addEventListener('click', () => {
-      setOnlineOnly(!onlineOnly);
+      setOnlineOnly(true);
     });
+
+    all.addEventListener('click', () => setOnlineOnly(false));
 
     function selectedOption() {
       return select.options[select.selectedIndex];
@@ -87,6 +93,7 @@
       button.disabled = select.disabled;
       search.disabled = select.disabled;
       online.disabled = select.disabled;
+      all.disabled = select.disabled;
       button.setAttribute('aria-required', String(select.required));
       button.setAttribute('aria-invalid', String(select.required && !select.value));
       const label = select.getAttribute('aria-label') || select.labels?.[0]?.querySelector('span')?.textContent || '';

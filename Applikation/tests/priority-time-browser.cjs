@@ -26,7 +26,7 @@ const root=process.env.NETHERA_TEST_ROOT||path.resolve(__dirname,'..');
     if(url.pathname==='/api/security/state')return route.fulfill({json:data});
     if(url.pathname==='/api/router-control/status')return route.fulfill({json:control});
     if(url.pathname==='/api/router-control/priority/bandwidth'){
-      if(request.method()==='PUT'){bandwidth={configured:true,desired:request.postDataJSON(),applied:false};return route.fulfill({status:202,json:{accepted:true}})}
+      if(request.method()==='PUT'){bandwidth={configured:true,automaticAvailable:true,desired:request.postDataJSON(),applied:false};return route.fulfill({status:202,json:{accepted:true}})}
       return route.fulfill({json:bandwidth});
     }
     if(url.pathname==='/api/router-control/priority/devices/24'){
@@ -57,6 +57,11 @@ const root=process.env.NETHERA_TEST_ROOT||path.resolve(__dirname,'..');
   await page.locator('[data-tab="priority"]').click();
   const picker=page.locator('#priorityDevice').locator('..');
   await picker.locator('.nethera-select-button').click();
+  assert.equal(await page.locator('#onlineDeviceFilter').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#onlineDeviceFilter').innerText(),'Online');
+  assert.equal(await picker.locator('.nethera-select-option:visible').count(),1);
+  await page.locator('#allDeviceFilter').click();
+  await picker.locator('.nethera-select-button').click();
   assert.equal(await picker.locator('.nethera-select-option:visible').count(),2);
   await picker.locator('input[type="search"]').fill('192.0.2.25');
   assert.equal(await picker.locator('.nethera-select-option:visible').count(),1);
@@ -69,9 +74,9 @@ const root=process.env.NETHERA_TEST_ROOT||path.resolve(__dirname,'..');
   await picker.locator('input[type="search"]').fill('02:27:00:00:00:25');
   assert.equal(await picker.locator('.nethera-select-option:visible').count(),0);
   assert.equal(await picker.locator('.nethera-select-empty').innerText(),'Keine passenden Geräte');
-  await picker.locator('input[type="search"]').press('Tab');
-  assert.equal(await picker.locator('.nethera-select-tools button').evaluate(button=>button===document.activeElement),true);
-  await page.keyboard.press('Shift+Tab');
+  assert.equal(await picker.locator('.nethera-select-tools button').count(),0,'global filter must not be duplicated next to search');
+  assert.equal(await page.locator('#allDeviceFilter').getAttribute('aria-pressed'),'false');
+  assert.equal(await page.locator('#onlineDeviceFilter').getAttribute('aria-pressed'),'true');
   await picker.locator('input[type="search"]').fill('Test-Mac');
   await picker.locator('input[type="search"]').press('ArrowDown');
   await page.keyboard.press('Enter');
@@ -121,6 +126,7 @@ const root=process.env.NETHERA_TEST_ROOT||path.resolve(__dirname,'..');
   failBlockWrite=false;
   await page.locator('[data-tab="priority"]').click();
   assert.equal(await page.locator('#priorityDownloadMbit').inputValue(),'60');
+  await page.locator('#priorityManualSettings').evaluate(e=>e.open=true);
   await page.locator('#priorityDownloadMbit').fill('50');
   await page.locator('#priorityBandwidthForm [type="submit"]').click();
   await page.waitForFunction(()=>document.querySelector('#priorityBandwidthStatus').textContent.includes('ausstehend'));
@@ -133,11 +139,36 @@ const root=process.env.NETHERA_TEST_ROOT||path.resolve(__dirname,'..');
   bandwidth.applied=false;
   await page.evaluate(()=>loadPriorityBandwidth());
   assert.ok(!await page.locator('#priorityBandwidthStatus').innerText().then(t=>t.includes('Automatische Downloadregelung am Router aktiv')));
+  bandwidth={configured:true,automaticAvailable:true,desired:{enabled:true,downloadKbit:50000,uploadKbit:10000},applied:true};
+  await page.evaluate(()=>loadPriorityBandwidth());
+  await page.locator('#priorityAutomatic').check();
+  assert.equal(await page.locator('#priorityUploadMbit').isDisabled(),true);
+  const autoSaved=page.waitForResponse(response=>response.url().endsWith('/priority/bandwidth') && response.request().method()==='PUT' && response.request().postDataJSON().automatic === true);
+  await page.locator('#priorityBandwidthForm [type="submit"]').click();
+  await autoSaved;
+  assert.deepEqual(bandwidth.desired,{enabled:true,downloadKbit:1000000,uploadKbit:1000000,automatic:true});
+  bandwidth={...bandwidth,automaticAvailable:true,reported:{...bandwidth.desired,active:true,adaptive:true,adaptiveUpload:true,currentDownloadKbit:60000,currentUploadKbit:7000},applied:true};
+  await page.evaluate(()=>loadPriorityBandwidth());
+  assert.match(await page.locator('#priorityBandwidthStatus').innerText(),/Download und Upload am Router bestätigt.*60.0.*7.0/);
+  assert.equal(await page.locator('#priorityDownloadMbit').inputValue(),'60');
+  assert.equal(await page.locator('#priorityUploadMbit').inputValue(),'7');
+  await page.locator('#priorityAutomatic').uncheck();
+  assert.equal(await page.locator('#priorityUploadMbit').inputValue(),'7');
+  assert.equal(await page.locator('#priorityUploadMbit').isDisabled(),false);
+  bandwidth.automaticAvailable=false;bandwidth.applied=false;
+  await page.evaluate(()=>loadPriorityBandwidth());
+  assert.match(await page.locator('#priorityBandwidthStatus').innerText(),/Router aktualisiert/);
   // Exercise existing live protection paths after the new priority write.
   await page.evaluate(()=>updateBlocklistDomain(5,'example.com','blocked.example'));
   await page.evaluate(()=>{document.getElementById('adProtectionEnabled').checked=false;return saveAdProtection({preventDefault(){}})});
   assert.ok(writes.some(w=>w.path==='/api/security/blocklists'));
   assert.ok(writes.some(w=>w.path==='/api/configs/1'));
+  const writesBeforeDemo=writes.length;
+  await page.evaluate(()=>{state.dataMode='demo';renderPriorityBandwidth();});
+  assert.equal(await page.locator('#priorityAutomatic').isChecked(),true);
+  await page.locator('#priorityBandwidthForm [type="submit"]').click();
+  await page.waitForFunction(()=>document.querySelector('#priorityBandwidthStatus').textContent.includes('Nur Vorschau'));
+  assert.equal(writes.length,writesBeforeDemo);
   assert.deepEqual(errors,[]);
   console.log('PASS: live priority save/readback, preserved live DNS/adblock writes, time status, desktop/mobile; intercepted APIs only.');
  }finally{await browser.close()}

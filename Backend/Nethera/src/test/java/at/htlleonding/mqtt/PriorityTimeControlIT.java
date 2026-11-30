@@ -106,6 +106,14 @@ class PriorityTimeControlIT {
         priorityAck(normal,normal.path("version").asLong());
         await(() -> status().path("priority").path(Long.toString(deviceId)).path("applied").asBoolean()?true:null);
         assertEquals(dns,retained("dns"));assertEquals(time,retained("time"));
+        given().contentType(ContentType.JSON).body("{\"enabled\":true,\"automatic\":true,\"downloadKbit\":1000000,\"uploadKbit\":1000000}")
+                .put("/api/router-control/priority/bandwidth").then().statusCode(202);
+        given().contentType(ContentType.JSON).body("{\"mode\":\"high\"}").put(priorityEndpoint).then().statusCode(202);
+        JsonNode automatic=await(() -> {var value=retained("priority");return value.path("bandwidth").path("automatic").asBoolean()&&value.path("devices").path(MAC).asText().equals("high")?value:null;});
+        assertFalse(given().get("/api/router-control/priority/bandwidth").then().statusCode(200).extract().<Boolean>path("applied").booleanValue());
+        priorityAck(automatic,automatic.path("version").asLong());
+        await(() -> given().get("/api/router-control/priority/bandwidth").then().statusCode(200).extract().<Boolean>path("applied")?true:null);
+        assertEquals(dns,retained("dns"));assertEquals(time,retained("time"));
         publish("nethera/1/status","offline");
         await(() -> status().path("connection").asText().equals("offline")?true:null);
         assertFalse(status().path("priority").path(Long.toString(deviceId)).path("applied").asBoolean());
@@ -120,7 +128,8 @@ class PriorityTimeControlIT {
     static void priorityAck(JsonNode desired,long version)throws Exception{
         ObjectNode ack=JSON.createObjectNode().put("v",1).put("ts",Instant.now().getEpochSecond()).put("version",version).put("applied",true);
         ack.set("devices",desired.path("devices"));
-        ObjectNode bandwidth=desired.path("bandwidth").deepCopy();bandwidth.put("active",true).put("source","backend");ack.set("bandwidth",bandwidth);
+        ObjectNode bandwidth=desired.path("bandwidth").deepCopy();bandwidth.put("active",true).put("source","backend");
+        if(bandwidth.path("automatic").asBoolean())bandwidth.put("automaticSupported",true).put("adaptive",true).put("adaptiveUpload",true).put("currentDownloadKbit",60000).put("currentUploadKbit",7000);ack.set("bandwidth",bandwidth);
         publish("nethera/1/telemetry/priority",ack.toString());
     }
     static JsonNode status()throws Exception{return JSON.readTree(given().get("/api/router-control/status").then().statusCode(200).extract().asString());}

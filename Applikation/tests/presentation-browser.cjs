@@ -71,8 +71,13 @@ const base = process.env.NETHERA_TEST_URL || 'http://localhost:5500';
       }
 
       await page.locator('[data-src="topologie_custom.html"]').click();
-      await page.waitForFunction(() => document.querySelector('#screen-frame').contentDocument?.querySelector('#device-picker')?.options.length === 3);
+      await page.waitForFunction(() => document.querySelector('#screen-frame').contentDocument?.querySelector('#device-picker')?.options.length === 2, null, {timeout:5000}).catch(async error => { console.log('Topology diagnostic', username, errors, await page.locator('#screen-frame').evaluate(frame => ({options:frame.contentDocument?.querySelector('#device-picker')?.options.length, text:frame.contentDocument?.body.innerText.slice(0,700)}))); throw error; });
       const topology = frame();
+      assert.equal(await topology.locator('#online-filter').getAttribute('aria-pressed'),'true');
+      assert.match(await topology.locator('#online-filter').innerText(),/^Online/);
+      await topology.locator('#all-devices-filter').click();
+      assert.equal(await topology.locator('#online-filter').getAttribute('aria-pressed'),'false');
+      assert.equal(await topology.locator('#all-devices-filter').getAttribute('aria-pressed'),'true');
       await topology.evaluate(() => {
         const key = NetheraSecurityDraft.keyFor(NETHERA_CONFIG.API_BASE_URL, parent.NetheraAccount.keycloak.tokenParsed.sub, { id: 1, dataMode: 'live' });
         const draft = NetheraSecurityDraft.create(sessionStorage, key);
@@ -92,7 +97,7 @@ const base = process.env.NETHERA_TEST_URL || 'http://localhost:5500';
       assert.match(await topology.locator('#device-details').innerText(), /Online/);
       await topology.locator('#online-filter').click();
       assert.equal(await topology.locator('#device-picker option').count(), 2);
-      await topology.locator('#online-filter').click();
+      await topology.locator('#all-devices-filter').click();
       await topology.locator('#open-device-search').click();
       await topology.locator('#device-picker').selectOption('device-21');
       assert.match(await topology.locator('#device-details').innerText(), /Offline/);
@@ -108,9 +113,26 @@ const base = process.env.NETHERA_TEST_URL || 'http://localhost:5500';
       await topology.waitForFunction(() => document.querySelector('#device-picker').options.length === 3);
       assert.doesNotMatch(await topology.locator('#group-legend').innerText(), /Local family/);
       assert.equal(await page.locator('#demo-mode-indicator').isVisible(), false);
+      await page.setViewportSize({width:1440,height:1000});
+      for (const file of ['devices','network-status','topologie_custom','time-limits','security','traffic','configuration']) {
+        await page.locator(`[data-src="${file}.html"]`).click();
+        await page.waitForFunction(name=>document.querySelector('#screen-frame').contentDocument?.location.pathname.endsWith(`/${name}.html`),file);
+        await page.reload();
+        await page.waitForFunction(name=>document.querySelector('#screen-frame').contentDocument?.location.pathname.endsWith(`/${name}.html`),file);
+        assert.equal(new URL(page.url()).searchParams.get('screen'),file);
+      }
+      await page.locator('[data-src="security.html"]').click();
+      await page.waitForFunction(()=>document.querySelector('#screen-frame').contentDocument?.querySelector('[data-tab="priority"]'));
+      const protection=page.frames().find(item=>item.url().includes('/security.html'));
+      await protection.locator('[data-tab="priority"]').click();
+      await page.reload();
+      await page.waitForFunction(()=>document.querySelector('#screen-frame').contentDocument?.querySelector('[data-tab="priority"]')?.getAttribute('aria-selected')==='true');
+      assert.equal(new URL(page.url()).searchParams.get('tab'),'priority');
+      await page.locator('[data-src="account.html"]').click();await page.reload();
+      await page.waitForSelector('#screen.account-active');
       assert.deepEqual(writes, []); assert.deepEqual(errors, []);
       await context.close();
     }
-    console.log('Presentation regressions passed: opt-in demo, normal accounts, live/offline separation, stale drafts excluded from live topology, router connection status, mobile legend and no API writes.');
+    console.log('Presentation regressions passed: opt-in demo, normal accounts, live/offline separation, stale drafts excluded from live topology, router connection status, mobile legend, screen/subtab/account reload persistence and no API writes.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

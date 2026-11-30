@@ -143,7 +143,7 @@
   <script src="account.js?v=20261118-demo"></script>
   <script>
     window.NETHERA_DEMO_PREVIEW = false;
-    const APP_VERSION = '20261122-router-time';
+    const APP_VERSION = '20261130-auto-navigation';
     const nav = document.getElementById('nav-bar');
     const items = document.querySelectorAll('.nav-item[data-src]');
     const screen = document.getElementById('screen');
@@ -175,16 +175,31 @@
 
     function versionedSrc(src) {
       if (!src || src === 'account.html') return src;
-      const separator = src.includes('?') ? '&' : '?';
-      return `${src}${separator}v=${APP_VERSION}`;
+      const query = new URLSearchParams({v:APP_VERSION});
+      const tab = new URLSearchParams(location.search).get('tab');
+      if (src === 'security.html' && tab) query.set('tab',tab);
+      return `${src}?${query}`;
     }
 
     function baseSrc(src) {
       return String(src || '').split('?')[0];
     }
 
+    function rememberScreen(src) {
+      const url = new URL(location.href);
+      const route = src.replace(/\.html$/, '');
+      if (url.searchParams.get('screen') !== route) url.searchParams.delete('tab');
+      url.searchParams.set('screen', route);
+      url.searchParams.set('entry','website');
+      // Preview state already lives in this tab; do not reactivate expired demo links.
+      url.searchParams.delete('demo');
+      url.hash = '';
+      history.replaceState(null, '', url);
+    }
+
     async function openScreen(src, item, updateUrl = true) {
       if (!src) return;
+      if (updateUrl) rememberScreen(src);
       setActive(item);
 
       nav.classList.remove('mobile-open');
@@ -193,14 +208,12 @@
         screen.classList.add('account-active');
         await window.NetheraAccount?.render(accountRoot);
         window.NetheraSelect?.enhanceAll(accountRoot);
-        if (updateUrl) history.replaceState(null, '', 'index.html?screen=account');
         return;
       }
 
       screen.classList.remove('account-active');
       accountRoot.innerHTML = '';
       if (baseSrc(frame.getAttribute('src')) !== src) frame.src = versionedSrc(src);
-      if (updateUrl) history.replaceState(null, '', 'index.html');
     }
 
     items.forEach(item => {
@@ -264,7 +277,7 @@
       document.getElementById('auth-loading').hidden = true;
       document.getElementById('home').hidden = false;
       const params = new URLSearchParams(window.location.search);
-      const requested = params.get('screen') === 'account' ? 'account.html' : 'overview.html';
+      const requested = [...items].find(item => item.dataset.src === `${params.get('screen')}.html`)?.dataset.src || 'overview.html';
       const item = [...items].find(i => i.dataset.src === requested) || items[0];
       await openScreen(requested, item, false);
     });

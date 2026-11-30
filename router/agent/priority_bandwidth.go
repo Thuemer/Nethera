@@ -14,12 +14,17 @@ const priorityBandwidthFile = "/etc/nethera-priority-bandwidth.json"
 // These are explicit shaping caps, not link speed or an automatic ISP estimate.
 type priorityBandwidth struct {
 	Enabled      bool `json:"enabled"`
+	Automatic    bool `json:"automatic,omitempty"`
 	DownloadKbit int  `json:"downloadKbit"`
 	UploadKbit   int  `json:"uploadKbit"`
 }
 type priorityBandwidthReport struct {
 	priorityBandwidth
 	Source              string `json:"source"`
+	AutomaticSupported  bool   `json:"automaticSupported"`
+	AdaptiveUpload      bool   `json:"adaptiveUpload,omitempty"`
+	CurrentUploadKbit   int    `json:"currentUploadKbit,omitempty"`
+	MinUploadKbit       int    `json:"minUploadKbit,omitempty"`
 	Active              bool   `json:"active"`
 	ProbeTransport      string `json:"probeTransport,omitempty"`
 	Adaptive            bool   `json:"adaptive,omitempty"`
@@ -28,6 +33,9 @@ type priorityBandwidthReport struct {
 }
 
 func (b priorityBandwidth) validate() error {
+	if b.Automatic && (!b.Enabled || b.DownloadKbit != 1000000 || b.UploadKbit != 1000000) {
+		return errors.New("automatic bandwidth requires enabled technical bounds in both directions")
+	}
 	if !b.Enabled {
 		if b.DownloadKbit != 0 || b.UploadKbit != 0 {
 			return errors.New("disabled bandwidth must have zero rates")
@@ -45,7 +53,7 @@ func resolvePriorityBandwidth(c priorityControl, read func(string) ([]byte, erro
 	}
 	data, err := read(priorityBandwidthFile)
 	if os.IsNotExist(err) {
-		return priorityBandwidth{}, "unconfigured", nil
+		return priorityBandwidth{Enabled: true, Automatic: true, DownloadKbit: 1000000, UploadKbit: 1000000}, "automatic-default", nil
 	}
 	if err != nil {
 		return priorityBandwidth{}, "local", err

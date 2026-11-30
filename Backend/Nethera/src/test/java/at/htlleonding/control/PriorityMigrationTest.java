@@ -29,6 +29,12 @@ class PriorityMigrationTest {
                 String shaping=Files.readString(Path.of("migrations/20261127_priority_bandwidth.sql"));
                 sql.execute(shaping);
                 sql.execute(shaping);
+                sql.execute("INSERT INTO priority_bandwidth(router_id,enabled,download_kbit,upload_kbit) VALUES(1,true,60000,10000)");
+                String automatic=Files.readString(Path.of("migrations/20261130_priority_automatic.sql"));
+                sql.execute(automatic);sql.execute(automatic);
+                try(var row=sql.executeQuery("SELECT automatic,upload_kbit FROM priority_bandwidth WHERE router_id=1")) {
+                    assertTrue(row.next());assertFalse(row.getBoolean(1));assertEquals(10000,row.getInt(2));
+                }
                 sql.execute("INSERT INTO device_priority VALUES(7,'high');"
                         + "INSERT INTO priority_control_state(router_id,desired_version,applied_version) VALUES(1,99,99);");
                 sql.execute(migration);

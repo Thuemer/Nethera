@@ -82,7 +82,7 @@ const shots = process.env.NETHERA_SCREENSHOTS || '/tmp/nethera-topology-layouts'
       await group.click();
       await frame.locator('#online-filter').click();
       assert.equal(await frame.locator('.topology-device.offline').count(), 0);
-      await frame.locator('#online-filter').click();
+      await frame.locator('#all-devices-filter').click();
       if (layout === 'klassisch') {
         const node = frame.locator('[data-device="device--1"]'), start = await node.boundingBox();
         await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);

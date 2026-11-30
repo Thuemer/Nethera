@@ -180,3 +180,46 @@ func TestCapacityFirstUsesCeilingAndFastRecovery(t *testing.T) {
 		t.Fatal("legacy profile changed")
 	}
 }
+
+func TestAutomaticBandwidthAdaptsBothDirectionsWithoutLocalConfig(t *testing.T) {
+	a := newPriorityAdaptive(nil)
+	a.read = func(string) ([]byte, error) {
+		t.Fatal("automatic mode must not depend on commissioning file")
+		return nil, nil
+	}
+	b := priorityBandwidth{Enabled: true, Automatic: true, DownloadKbit: 1000000, UploadKbit: 1000000}
+	p, err := a.plan(priorityControl{Bandwidth: &b}, b)
+	if err != nil || p == nil || !p.AdjustUpload {
+		t.Fatalf("%+v %v", p, err)
+	}
+	cfg, err := renderAdaptive(*p, b, "phy0-sta0", "br-lan")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"adjust_dl_shaper_rate=1", "adjust_ul_shaper_rate=1", "min_ul_shaper_rate_kbps=128", "max_ul_shaper_rate_kbps=1000000", "base_ul_shaper_rate_kbps=1000000", "connection_active_thr_kbps=128", "--priority-tcp-probe"} {
+		if !strings.Contains(string(cfg), want) {
+			t.Fatalf("missing %s", want)
+		}
+	}
+	if strings.Contains(string(cfg), "max_ul_shaper_rate_kbps=10000\n") {
+		t.Fatal("legacy upload cap retained")
+	}
+	p.MinUploadKbit = 1000001
+	if _, err := renderAdaptive(*p, b, "wan", "br-lan"); err == nil {
+		t.Fatal("invalid upload bounds accepted")
+	}
+}
+func TestUnconfiguredBandwidthDefaultsAutomaticButExplicitManualSurvives(t *testing.T) {
+	b, source, err := resolvePriorityBandwidth(priorityControl{}, func(string) ([]byte, error) { return nil, os.ErrNotExist })
+	if err != nil || !b.Automatic || !b.Enabled || source != "automatic-default" {
+		t.Fatalf("%+v %s %v", b, source, err)
+	}
+	manual := priorityBandwidth{Enabled: true, DownloadKbit: 60000, UploadKbit: 10000}
+	got, _, err := resolvePriorityBandwidth(priorityControl{Bandwidth: &manual}, func(string) ([]byte, error) { t.Fatal("manual must not read fallback"); return nil, nil })
+	if err != nil || got.Automatic || got.UploadKbit != 10000 {
+		t.Fatal(got, err)
+	}
+	if (priorityBandwidth{Enabled: false, Automatic: true}).validate() == nil {
+		t.Fatal("disabled automatic accepted")
+	}
+}

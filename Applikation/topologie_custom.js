@@ -2,7 +2,7 @@
   const $ = id => document.getElementById(id);
   const { buildModel, onlineOnly, topologyHubs, matchingDevices } = window.NetheraTopology;
   // fullModel = every stored device; model = what is shown (all, or only the online ones)
-  let fullModel = null, onlyOnline = false;
+  let fullModel = null, onlyOnline = true;
   let model = null, graph = null, mode = 'groups', groupFilter = '', selectedId = '';
   let resizeObserver = null, layout = null;
   let detailsOpen = false;
@@ -63,7 +63,7 @@
       sourceRouter = null; sourceRules = null; draftKey = null;
       resizeObserver?.disconnect(); resizeObserver = null;
       model = null; fullModel = null;
-      $('online-filter').disabled = true;
+      $('online-filter').disabled = true; $('all-devices-filter').disabled = true;
       graph?.destroy(); graph = null;
       $('graph-caption').hidden = true;
       $('device-details').innerHTML = '';
@@ -83,8 +83,9 @@
     model = onlyOnline ? onlineOnly(fullModel) : fullModel;
     if (!model.groups.some(group => group.id === groupFilter)) groupFilter = '';
     if (!model.devices.some(device => device.id === selectedId)) selectedId = '';
-    $('online-filter').disabled = false;
+    $('online-filter').disabled = false; $('all-devices-filter').disabled = false;
     $('online-filter').setAttribute('aria-pressed', String(onlyOnline));
+    $('all-devices-filter').setAttribute('aria-pressed', String(!onlyOnline));
     $('online-count').textContent = online;
     $('network-summary').textContent = `${fullModel.devices.length} Geräte · ${online} online · ${model.hasLocalDraft ? 'Lokale Gruppenvorschau' : model.rulesKnown ? `${model.groups.length} Gruppen` : 'Gruppenzuordnung unvollständig'} · ${model.router.name}`;
     renderLegend(); filterGraph();
@@ -244,7 +245,8 @@
   }
 
   $('reload-network').addEventListener('click', load);
-  $('online-filter').addEventListener('click', () => { onlyOnline = !onlyOnline; applyOnlineFilter(); });
+  $('online-filter').addEventListener('click', () => { onlyOnline = true; applyOnlineFilter(); });
+  $('all-devices-filter').addEventListener('click', () => { onlyOnline = false; applyOnlineFilter(); });
   $('open-device-search').addEventListener('click', () => setSearch($('device-search-panel').hidden));
   $('close-device-search').addEventListener('click', () => { setSearch(false); $('open-device-search').focus(); });
   $('close-device-details').addEventListener('click', () => { clearSelection(); $('open-device-search').focus(); });

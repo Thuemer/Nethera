@@ -79,3 +79,26 @@ Routed priority SHALL select the kernel default route and verify its device agai
 #### Scenario: Wireless internet instead of wired WAN
 - **WHEN** a WLAN STA supplies the active default route and the wired WAN is down
 - **THEN** priority uses the WLAN L3 device and confirms actual queue and rule readback
+
+### Requirement: Automatic bidirectional bandwidth by default
+Unconfigured routers SHALL use automatic upload and download adaptation without requiring ISP speeds. Existing explicit manual/off preferences SHALL be preserved. Users SHALL switch to manual bounds under advanced settings. Automatic confirmation SHALL require a fresh matching ACK, active adaptive upload and download, supported worker and valid actual directional queue rates; legacy download-only ACKs SHALL NOT confirm automatic operation. The UI SHALL distinguish adaptive rule rates from measured ISP capacity. Device filters SHALL read Online and start enabled, with an explicit way to include offline devices.
+
+#### Scenario: Switch from manual to automatic
+- **WHEN** automatic is saved with a preferred device
+- **THEN** both directional rate controllers adapt within technical bounds and only verified readback confirms the mode
+
+#### Scenario: Legacy router
+- **WHEN** automatic mode is desired but the worker lacks bidirectional readback
+- **THEN** the dashboard requests a router update instead of claiming automatic confirmation
+
+#### Scenario: Mutually exclusive device filters and manual handover
+- **WHEN** the user selects Alle Geräte or Online
+- **THEN** only the selected button is highlighted, Online is the initial selection, and a global filter is not duplicated beside search
+- **AND** fresh confirmed automatic directional rates prefill the advanced fields for a later explicit manual save, without presenting technical ceilings as measured rates
+
+### Requirement: Reload preserves dashboard navigation
+The authenticated shell SHALL restore only allowlisted screens from URL state. Protection SHALL additionally restore its selected subtab. Selecting a screen SHALL update the URL before asynchronous rendering, including Account. The existing authentication flow SHALL remain unchanged.
+
+#### Scenario: Reload protection priority
+- **WHEN** the user opens Schutz → Priorität and reloads the browser
+- **THEN** Schutz → Priorität remains selected rather than Dashboard
