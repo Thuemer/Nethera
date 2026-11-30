@@ -72,3 +72,10 @@ The dashboard SHALL interpret legacy offset-free Cloud telemetry as UTC and disp
 #### Scenario: Winter time in a foreign browser timezone
 - **WHEN** the Cloud reports 2026-11-29T15:05:00 without an offset
 - **THEN** the dashboard displays 16:05 Austrian time even when the browser runs in UTC or a US timezone
+
+### Requirement: Priority follows the actual routed uplink
+Routed priority SHALL select the kernel default route and verify its device against active netifd interfaces, without assuming a logical WAN name. The worker SHALL reassess topology during regular reconciliation and preserve other configuration. Equal-cost or multipath ambiguity SHALL fail explicitly rather than confirming unsupported multi-uplink shaping.
+
+#### Scenario: Wireless internet instead of wired WAN
+- **WHEN** a WLAN STA supplies the active default route and the wired WAN is down
+- **THEN** priority uses the WLAN L3 device and confirms actual queue and rule readback

@@ -107,21 +107,7 @@ func (w priorityWorker) discover() ([]string, []string, error) {
 		return []string{wan, priorityBridgeIFB}, []string{priorityBridgeIFB}, nil
 	}
 
-	raw, err := w.run("ubus", "call", "network.interface.wan", "status")
-	if err != nil {
-		return nil, nil, err
-	}
-	var wan struct {
-		Up     bool   `json:"up"`
-		Device string `json:"l3_device"`
-	}
-	if err = json.Unmarshal(raw, &wan); err != nil {
-		return nil, nil, err
-	}
-	if !wan.Up || !interfacePattern.MatchString(wan.Device) {
-		return nil, nil, errors.New("WAN is not ready")
-	}
-	raw, err = w.run("ubus", "call", "network.interface.lan", "status")
+	raw, err := w.run("ubus", "call", "network.interface.lan", "status")
 	if err != nil {
 		return nil, nil, err
 	}
@@ -134,7 +120,11 @@ func (w priorityWorker) discover() ([]string, []string, error) {
 	if !interfacePattern.MatchString(lan.Device) {
 		return nil, nil, errors.New("LAN is not ready")
 	}
-	return []string{wan.Device, lan.Device}, []string{lan.Device}, nil
+	wan, err := w.activeUplink(lan.Device)
+	if err != nil {
+		return nil, nil, err
+	}
+	return []string{wan, lan.Device}, []string{lan.Device}, nil
 }
 func (w priorityWorker) qdisc(dev string) (string, error) {
 	out, err := w.run("tc", "qdisc", "show", "dev", dev)

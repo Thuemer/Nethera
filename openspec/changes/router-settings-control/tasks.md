@@ -39,3 +39,9 @@
 
 - [x] 7.1 Parse legacy Cloud UTC telemetry explicitly and display all dashboard timestamps in Europe/Vienna, including schedules and DST.
 - [x] 7.2 Verify winter/summer/clock-transition cases and independent browser timezones; include shared helper and affected pages in the cloud release.
+
+## 8. Priority follows the active internet uplink
+
+- [x] 8.1 Discover the actual routed uplink without WAN/WWAN naming assumptions; handle failover and reject ambiguous multipath safely.
+- [x] 8.2 Verify wired/wireless/PPPoE/cellular, IPv6-only, metrics, missing uplinks and topology changes.
+- [x] 8.3 Update only the physical priority worker, verify actual readback and preserve existing router configuration; remove temporary access and publish the fix.

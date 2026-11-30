@@ -135,3 +135,31 @@ Reproduzierbare Tests und sämtliche Gegenbeispiele: [Netzwerklabor](../router/t
 Auf dem Cudy wurden TCP-Erreichbarkeit aller drei Reflektoren, frische Controllerbestätigung, manueller Vorrang der festen Grenzen, Abschalten bei Normal und unveränderte Prüfsummen der bisherigen Konfiguration/Agenten/DNS-/Zeitplan-Dateien geprüft. Die gespeicherten Gerätewünsche sind unverändert: aktuell alle Normal, deshalb keine eigenen Warteschlangen und keine laufenden Messhelfer. Die neue Variante startet bei der nächsten Bevorzugung. Dafür ist kein neues LeoCloud-Hosting nötig; der zusätzliche Telemetriehinweis probeTransport ist additiv. Upload bleibt vorerst unverändert bei 10 Mbit/s.
 
 Rückkehr zur vorigen Komponente ist über die ausschließlich hierfür angelegte temporäre Rücknahme `/tmp/nethera-tested-tcp-recover.sh` möglich, solange deren RAM-Sicherung besteht; eine private zusätzliche Sicherung liegt auf dem Entwicklungsmac. Keine bisherigen Netzwerkdateien zurückspielen oder den Router zurücksetzen. Für eine Rückkehr zu ICMP im neuen Stand reicht `"probeTransport":"icmp"` in der eigenen adaptiven Datei und ein Neustart nur von nethera-priority. Die neuen Helfer verwenden dasselbe Programm wie der Worker; Diagnosewerkzeuge dürfen deshalb nicht mehr pauschal pidof nethera-priority zum Anhalten verwenden. Der aktualisierte WAN-Prüfer liest ausschließlich den Worker-PID aus procd, ohne dessen Konfigurationsumgebung auszugeben.
+
+## Aktiven Internetzugang automatisch erkennen (30.11.2026)
+
+Die Version `priority-uplink-20261130-v1` beseitigt den Fehler `WAN is not ready`
+bei einem aktiven WLAN-Internetanschluss und inaktivem Kabel-WAN. Die geroutete
+Priorisierung verwendet die Standardroute des Kernels und prüft deren L3-Gerät
+gegen die aktuell aktiven netifd-Schnittstellen. Sie setzt weder `wan` noch
+`wwan` als Schnittstellennamen voraus: Ethernet/DHCP, WLAN-STA, PPPoE und
+Mobilfunk werden gleich behandelt. IPv6-only wird verwendet, wenn keine
+IPv4-Standardroute vorhanden ist. Ein späterer Anschlusswechsel wird beim
+regulären Abgleich erkannt; der vorhandene Controller-Neustart und die
+Bereinigung ausschließlich eigener alter Warteschlangen bleiben erhalten.
+
+Bei mehreren Standardrouten entscheidet die niedrigste Metrik. Gleichrangige
+oder Multipath-Verbindungen werden ausdrücklich als nicht unterstützt gemeldet,
+statt eine vollständige Priorisierung aller Internetwege vorzutäuschen. LAN,
+Loopback, inaktive oder ungültige Schnittstellen werden nicht als Uplink verwendet.
+Der eigene Bridge-Pfad bleibt unverändert.
+
+Automatisierte Tests decken die genannten Anschlussarten, Metriken, gleichrangige
+Routen, IPv6-only und einen Wechsel des aktiven Geräts ab. Auf dem Cudy wurde
+der tatsächliche WLAN-Uplink erkannt; CAKE auf Uplink und LAN sowie die
+Geräteklassifizierung waren aktiv. Im bestehenden LeoCloud-Dashboard erschien
+anschließend wieder „Am Router bestätigt“. Ein vergleichender Speedtest war
+nicht Teil dieser Fehlerkorrektur. Bestehende System-/Netzwerk-/WLAN-/Firewall-/
+DHCP-/MQTT-Dateien und Agent-, Settings- und DNS-Guard-Binaries blieben laut
+SHA-256-Vergleich unverändert. Nur die Priority-Binary wurde separat ersetzt.
+Kein Cloud-Deployment oder Datenbankschritt ist für diese Routerkorrektur nötig.
